@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/RibbonUI/Widgets">
+        <file alias="Fluent.ttf">../lib_source/resources/FluentSystemIcons-Resizable.ttf</file>
+        <file alias="icon.png">../lib_source/resources/imgs/icon.png</file>
+    </qresource>
+</RCC>

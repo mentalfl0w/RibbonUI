@@ -1,5 +1,5 @@
 #include "ribbonpickers.h"
-#include "ribbonstyle.h"
+#include "ribbonwidgettheme.h"
 #include <QAbstractButton>
 #include <QCalendarWidget>
 #include <QMenu>
@@ -14,10 +14,48 @@
 
 namespace Ribbon {
 namespace {
-Palette theme(const QWidget *widget)
+
+class PickerAction : public QPushButton
 {
-    return isDarkPalette(widget->palette()) ? Palette::dark() : Palette::light();
-}
+public:
+    explicit PickerAction(QWidget *parent) : QPushButton(parent)
+    {
+        setAttribute(Qt::WA_Hover);
+        setAutoDefault(false);
+    }
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        const auto c = widgetPalette(this);
+        const bool calendar = text().isEmpty();
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(hasFocus() ? QPen(c.fieldFocus) : calendar ? QPen(c.fieldStroke) : QPen(Qt::NoPen));
+        p.setBrush(isDown() ? c.pressed : underMouse() ? c.hover : calendar ? c.field : QColor(Qt::transparent));
+        p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 4, 4);
+        p.setPen(c.ink);
+        if (calendar) {
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(QRectF(8, 8.5, 14, 13), 2, 2);
+            p.drawLine(QLineF(8, 12.5, 22, 12.5));
+            p.drawLine(QLineF(11, 6, 11, 10));
+            p.drawLine(QLineF(19, 6, 19, 10));
+        } else {
+            QFont f = font();
+            f.setPixelSize(13);
+            p.setFont(f);
+            p.drawText(rect().adjusted(28, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
+        }
+    }
+};
+
+class PickerRule : public QWidget
+{
+public:
+    using QWidget::QWidget;
+protected:
+    void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), widgetPalette(this).line); }
+};
 
 class Chip : public QAbstractButton
 {
@@ -34,7 +72,7 @@ public:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        const auto c = theme(this);
+        const auto c = widgetPalette(this);
         if (!isEnabled())
             p.setOpacity(0.4);
         if (!preview) {
@@ -47,7 +85,7 @@ public:
         p.setPen(c.stroke);
         p.setBrush(shade);
         const qreal d = preview ? 0.5 : 2.5;
-        const int radius = preview ? Metrics{}.fieldRadius : 1;
+        const int radius = preview ? 2 : 1;
         p.drawRoundedRect(QRectF(rect()).adjusted(d, d, -d, -d), radius, radius);
     }
 };
@@ -67,7 +105,7 @@ void RibbonSpinBox::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const auto c = theme(this);
+    const auto c = widgetPalette(this);
     QStyleOptionSpinBox opt;
     initStyleOption(&opt);
     p.setPen(hasFocus() ? c.fieldFocus : underMouse() ? c.mark : c.fieldStroke);
@@ -171,20 +209,14 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
         setCurrentColor(color);
         emit activated(color);
     });
-    auto line = new QFrame(this);
-    line->setAutoFillBackground(true);
-    QPalette rule = line->palette();
-    rule.setColor(QPalette::Window, theme(this).line);
-    line->setPalette(rule);
+    auto line = new PickerRule(this);
     line->setFixedHeight(1);
     column->addWidget(line);
-    auto more = new QPushButton(tr("More Colors…"), this);
+    auto more = new PickerAction(this);
+    more->setText(tr("More Colors…"));
     more->setObjectName(QStringLiteral("moreColors"));
     more->setFlat(true);
     more->setFixedSize(240, 30);
-    more->setStyleSheet(QStringLiteral("QPushButton {text-align:left; padding-left:28px; font-size:13px;"
-                                       "border:0; border-radius:4px;} QPushButton:hover {background:palette(midlight);}"
-                                       "QPushButton:focus {border:1px solid palette(highlight);}"));
     auto preview = new Chip(currentColor(), more);
     preview->preview = true;
     preview->setGeometry(0, 6, 20, 18);
@@ -241,7 +273,7 @@ void RibbonColorPicker::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const auto c = theme(this);
+    const auto c = widgetPalette(this);
     p.setBrush(c.panel);
     p.setPen(c.stroke);
     p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 8, 8);
@@ -270,21 +302,10 @@ RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
     year = field(tr("Year"), 9999, 104);
     month = field(tr("Month"), 12, 80);
     day = field(tr("Day"), 31, 80);
-    auto trigger = new QPushButton(this);
+    auto trigger = new PickerAction(this);
     trigger->setObjectName(QStringLiteral("calendarButton"));
     trigger->setFixedSize(30, 30);
     trigger->setAccessibleName(tr("Calendar"));
-    QPixmap icon(16, 16);
-    icon.fill(Qt::transparent);
-    {
-        QPainter p(&icon);
-        p.setPen(theme(this).ink);
-        p.drawRoundedRect(1, 2, 14, 13, 2, 2);
-        p.drawLine(1, 6, 15, 6);
-        p.drawLine(4, 0, 4, 4);
-        p.drawLine(12, 0, 12, 4);
-    }
-    trigger->setIcon(icon);
     row->addWidget(trigger);
     auto menu = new QMenu(this);
     auto action = new QWidgetAction(menu);
@@ -292,12 +313,15 @@ RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
     calendar->setDateRange(QDate(1, 1, 1), QDate(9999, 12, 31));
     calendar->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
     calendar->setGridVisible(false);
-    const auto c = theme(this);
-    QPalette colors = calendar->palette();
-    colors.setColor(QPalette::Highlight, c.accent);
-    colors.setColor(QPalette::HighlightedText, c.onAccent);
-    colors.setColor(QPalette::Base, c.panel);
-    calendar->setPalette(colors);
+    auto refreshColors = [this, calendar] {
+        const auto c = widgetPalette(this);
+        QPalette colors = this->palette();
+        colors.setColor(QPalette::Highlight, c.accent);
+        colors.setColor(QPalette::HighlightedText, c.onAccent);
+        colors.setColor(QPalette::Base, c.panel);
+        calendar->setPalette(colors);
+    };
+    connect(menu, &QMenu::aboutToShow, this, refreshColors);
     calendar->setStyleSheet(QStringLiteral("#qt_calendar_navigationbar {background:palette(base);}"
                                            "QToolButton {color:palette(text); padding:4px;}"));
     action->setDefaultWidget(calendar);

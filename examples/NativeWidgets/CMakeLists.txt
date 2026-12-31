@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(NativeWidgets LANGUAGES CXX)
+set(RIBBONUI_BUILD_QUICK OFF)
+set(RIBBONUI_BUILD_WIDGETS ON)
+add_subdirectory(../.. RibbonUI)
+add_executable(native_ribbon main.cpp)
+target_link_libraries(native_ribbon PRIVATE RibbonUI::Widgets)

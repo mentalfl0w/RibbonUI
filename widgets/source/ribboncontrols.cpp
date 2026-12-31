@@ -1,14 +1,12 @@
 #include "ribboncontrols.h"
-#include "ribbonstyle.h"
+#include "ribbonwidgettheme.h"
 #include <QPainter>
 #include <QStyle>
+#include <QContextMenuEvent>
+#include "ribboninputs.h"
 
 namespace Ribbon {
 namespace {
-Palette theme(const QWidget *widget)
-{
-    return isDarkPalette(widget->palette()) ? Palette::dark() : Palette::light();
-}
 
 void prepare(QAbstractButton *button)
 {
@@ -27,7 +25,7 @@ QSize measure(const QAbstractButton *button, int width, int height)
 
 QRect indicator(QPainter &p, const QAbstractButton *button, QSize size, int radius)
 {
-    const auto c = theme(button);
+    const auto c = widgetPalette(button);
     p.setRenderHint(QPainter::Antialiasing);
     if (!button->isEnabled())
         p.setOpacity(0.55);
@@ -52,7 +50,7 @@ QSize RibbonCheckBox::sizeHint() const { return measure(this, 24, 24); }
 void RibbonCheckBox::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    const auto c = theme(this);
+    const auto c = widgetPalette(this);
     const auto box = indicator(p, this, {16, 16}, 4);
     p.setPen(c.ink);
     p.drawRoundedRect(box, 4, 4);
@@ -80,11 +78,11 @@ QSize RibbonRadioButton::sizeHint() const { return measure(this, 24, 24); }
 void RibbonRadioButton::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    const auto c = theme(this);
+    const auto c = widgetPalette(this);
     const auto box = indicator(p, this, {16, 16}, 8);
-    const QColor paper(isDarkPalette(palette()) ? Qt::black : Qt::white);
+    const QColor paper(widgetDark(this) ? Qt::black : Qt::white);
     p.setPen(c.stroke);
-    p.setBrush(isChecked() ? c.radioFill : paper);
+    p.setBrush(isChecked() ? (widgetModern(this) ? c.radioFill : c.classicRadioFill) : paper);
     p.drawEllipse(box);
     p.setPen(Qt::NoPen);
     if (isChecked()) {
@@ -139,8 +137,8 @@ QSize RibbonSwitchButton::sizeHint() const { return measure(this, trackWidth() +
 void RibbonSwitchButton::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    const bool dark = isDarkPalette(palette());
-    const auto c = theme(this);
+    const bool dark = widgetDark(this);
+    const auto c = widgetPalette(this);
     const auto box = indicator(p, this, {trackWidth(), 20}, 10);
     const QColor fill = isChecked() ? c.switchFill : dark ? QColor(41, 41, 41) : QColor(Qt::white);
     const QColor thumb = dark ? QColor(Qt::white) : QColor(97, 97, 97);
@@ -166,22 +164,111 @@ void RibbonSwitchButton::paintEvent(QPaintEvent *)
 RibbonLineEdit::RibbonLineEdit(QWidget *parent) : QLineEdit(parent)
 {
     setFrame(false);
-    setClearButtonEnabled(true);
-    setTextMargins(7, 2, 7, 2);
+    setStyleSheet(QStringLiteral("QLineEdit { background:transparent; border:0; }"));
     setAttribute(Qt::WA_Hover);
-    setMinimumHeight(30);
+    setPlaceholderText(tr("Please input:"));
+    setMinimumHeight(20);
+    auto *button = new RibbonButton(this);
+    clearControl = button;
+    button->setObjectName(QStringLiteral("clearBtn"));
+    button->setShowBg(false);
+    button->setIconSource(codepoint(Icon::Dismiss));
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setToolTip(tr("Clear"));
+    connect(button, &QAbstractButton::clicked, this, &QLineEdit::clear);
+    connect(this, &QLineEdit::textChanged, this, [this] { arrange(); });
+    connect(this, &QLineEdit::returnPressed, this, &RibbonLineEdit::commit);
+    border.setDuration(65);
+    connect(&border, &QVariantAnimation::valueChanged, this, [this] { update(); });
+    arrange();
+}
+
+void RibbonLineEdit::setShowClearBtn(bool value)
+{
+    clearEnabled = value;
+    arrange();
+}
+
+void RibbonLineEdit::setIconSource(int value)
+{
+    glyph = value;
+    arrange();
+    update();
+}
+
+void RibbonLineEdit::arrange()
+{
+    if (!clearControl)
+        return;
+    const int side = qMax(0, height() - 5);
+    const bool visible = clearEnabled && hasFocus() && !text().isEmpty() && !isReadOnly();
+    clearControl->setGeometry(width() - side - 5, (height() - side) / 2, side, side);
+    clearControl->setVisible(visible);
+    setTextMargins(glyph ? side + 8 : 3, 0, visible ? side + 8 : 3, 0);
+}
+
+bool RibbonLineEdit::event(QEvent *event)
+{
+    const bool handled = QLineEdit::event(event);
+    switch (event->type()) {
+    case QEvent::Resize:
+    case QEvent::StyleChange: {
+        const auto c = widgetPalette(this);
+        auto p = palette();
+        p.setColor(QPalette::Text, c.ink);
+        p.setColor(QPalette::Highlight, c.selection);
+        p.setColor(QPalette::HighlightedText, c.ink);
+        setPalette(p);
+        break;
+    }
+    case QEvent::ReadOnlyChange:
+    case QEvent::Show:
+        arrange();
+        break;
+    case QEvent::FocusIn:
+    case QEvent::FocusOut:
+    case QEvent::Enter:
+    case QEvent::Leave: {
+        arrange();
+        const auto c = widgetPalette(this);
+        const QColor target = hasFocus() ? c.fieldFocus : underMouse() ? c.mark : c.fieldStroke;
+        auto start = border.currentValue();
+        border.stop();
+        border.setStartValue(start.isValid() ? start : QVariant(c.fieldStroke));
+        border.setEndValue(target);
+        border.start();
+        break;
+    }
+    default: break;
+    }
+    return handled;
+}
+
+void RibbonLineEdit::contextMenuEvent(QContextMenuEvent *event)
+{
+    if (echoMode() != Normal)
+        return;
+    auto *menu = findChild<RibbonTextBoxMenu *>();
+    if (!menu) {
+        menu = new RibbonTextBoxMenu(this);
+        menu->setInputItem(this);
+    }
+    menu->popup(event->globalPos());
 }
 
 void RibbonLineEdit::paintEvent(QPaintEvent *event)
 {
-    const auto c = theme(this);
+    const auto c = widgetPalette(this);
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         p.setBrush(c.field);
-        p.setPen(hasFocus() ? c.fieldFocus : underMouse() ? c.mark : c.fieldStroke);
+        const QColor line = hasFocus() ? c.fieldFocus : underMouse() ? c.mark : c.fieldStroke;
+        p.setPen(border.state() == QAbstractAnimation::Running ? border.currentValue().value<QColor>() : line);
         const int r = Metrics{}.fieldRadius;
         p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), r, r);
+        if (glyph)
+            widgetIcon(glyph, height() - 5, c.ink).paint(&p, 5, 2, height() - 5, height() - 5);
     }
     QLineEdit::paintEvent(event);
 }

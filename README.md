@@ -1,6 +1,6 @@
 # RibbonUI
 
-[RibbonUI 1.2.0 development notes for Qt 5, Qt 6 and Widgets (中文)](docs/Qt-compatibility.md) · [Theme center (中文)](docs/Theme-center.md)
+[RibbonUI 1.2.0 development notes for Qt 5, Qt 6 and Widgets (中文)](docs/Qt-compatibility.md) · [Theme center (中文)](docs/Theme-center.md) · [Native Widgets (中文)](docs/NativeWidgets.md)
 
 <div align="center">
     <img src="lib_source/resources/imgs/icon.png" alt="Logo" style="width:40%; height:auto;">

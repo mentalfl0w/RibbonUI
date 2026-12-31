@@ -87,6 +87,8 @@ ctest --test-dir build/core-tests -C Release --output-on-failure
 
 ## 选择器与原生 Widgets
 
+完整的组件映射、独立构建和示例见 [原生 Widgets](NativeWidgets.md)。
+
 Qt 5.15 和 Qt 6 共用三个 QML 文件。导入 `RibbonUI 1.1` 即可使用。
 
 | 组件 | 可读写属性 | 用户操作 |

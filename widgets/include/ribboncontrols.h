@@ -51,9 +51,26 @@ class RibbonLineEdit : public QLineEdit
 {
     Q_OBJECT
 public:
+    Q_PROPERTY(int iconSource READ iconSource WRITE setIconSource)
+    Q_PROPERTY(bool showClearBtn READ showClearBtn WRITE setShowClearBtn)
     explicit RibbonLineEdit(QWidget *parent = nullptr);
+    int iconSource() const { return glyph; }
+    void setIconSource(int value);
+    bool showClearBtn() const { return clearEnabled; }
+    void setShowClearBtn(bool enabled);
+    void setClearButtonEnabled(bool enabled) { setShowClearBtn(enabled); }
+signals:
+    void commit();
 protected:
     void paintEvent(QPaintEvent *event) override;
+    bool event(QEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
+private:
+    int glyph = 0;
+    bool clearEnabled = true;
+    QVariantAnimation border;
+    QAbstractButton *clearControl = nullptr;
+    void arrange();
 };
 
 } // namespace Ribbon

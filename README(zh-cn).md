@@ -1,6 +1,6 @@
 # RibbonUI
 
-[RibbonUI 1.2.0 开发版说明、Qt 5 / Qt 6 兼容性与 Widgets 接入](docs/Qt-compatibility.md) · [主题中心与边框跟色](docs/Theme-center.md)
+[RibbonUI 1.2.0 开发版说明、Qt 5 / Qt 6 兼容性与 Widgets 接入](docs/Qt-compatibility.md) · [主题中心与边框跟色](docs/Theme-center.md) · [原生 Widgets 组件表与示例](docs/NativeWidgets.md)
 
 <div align="center">
     <img src="lib_source/resources/imgs/icon.png" alt="Logo" style="width:40%; height:auto;">
