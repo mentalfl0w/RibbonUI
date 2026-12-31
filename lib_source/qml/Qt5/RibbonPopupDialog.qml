@@ -11,6 +11,7 @@ RibbonPopup {
     property string negativeText: "Negative"
     property string positiveText: "Positive"
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property int contentMargins: 20
     showCloseBtn: false
     signal neutralClicked
@@ -24,7 +25,7 @@ RibbonPopup {
         id:layout_content
         anchors.fill: parent
         color: 'transparent'
-        radius:3
+        radius: control.radius
         RibbonText{
             id:text_title
             font.pixelSize: 24
@@ -34,9 +35,7 @@ RibbonPopup {
             leftPadding: contentMargins
             rightPadding: contentMargins
             wrapMode: Text.WrapAnywhere
-            color: RibbonTheme.modernStyle ?
-                       isDarkMode ? '#8AAAEB' : '#2C59B7' :
-                       isDarkMode ? "white" : "black"
+            color: RibbonTheme.modernStyle ? control.ribbonColors.primary : control.ribbonColors.ink
             verticalAlignment: Text.AlignVCenter
             anchors{
                 top:parent.top
@@ -69,7 +68,7 @@ RibbonPopup {
             }
             height: 1
             width: parent.width - 4
-            color: control.isDarkMode ? "#666666" : "#D1D1D1"
+            color: control.ribbonColors.line
             Behavior on color {
                 ColorAnimation {
                     duration: 60
@@ -121,10 +120,13 @@ RibbonPopup {
                 visible: control.buttonFlags&RibbonPopupDialogType.PositiveButton
                 text: positiveText
                 showTooltip: false
-                bgColor: isDarkMode ? "#8AAAEB" : "#2C59B7"
-                textColor: "white"
-                hoverColor: isDarkMode ? Qt.rgba(255, 255, 255, 0.3) : Qt.rgba(0, 0, 0, 0.3)
-                pressedColor: isDarkMode ? Qt.rgba(255, 255, 255, 0.5) : Qt.rgba(0,0,0, 0.5)
+                bgColor: control.ribbonColors.primary
+                textColor: control.ribbonColors.onPrimary
+                textColorReverse: false
+                // Keep the foreground legible when a custom accent flips the label color.
+                readonly property bool lightText: Qt.colorEqual(control.ribbonColors.onPrimary, "white")
+                hoverColor: lightText ? Qt.rgba(0,0,0,0.30) : Qt.rgba(1,1,1,0.30)
+                pressedColor: lightText ? Qt.rgba(0,0,0,0.50) : Qt.rgba(1,1,1,0.50)
                 onClicked: {
                     positiveClicked()
                     control.close()

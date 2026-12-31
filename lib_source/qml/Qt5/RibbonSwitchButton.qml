@@ -5,22 +5,29 @@ import RibbonUI 1.1
 
 Button {
     id: control
+    opacity: enabled ? 1 : 0.55
     padding: 0
     leftPadding: 0
     rightPadding: 0
-    focusPolicy:Qt.TabFocus
+    hoverEnabled: true
+    focusPolicy: Qt.TabFocus
     checkable: true
 
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property bool showGrabberText: true
     property string grabberText: control.checked ? qsTr("Open") : qsTr("Close")
-    property string textColor: isDarkMode ? "white" : "black"
+    property string textColor: control.ribbonColors.ink
     property int textSize: 12
-    property string grabberCheckedColor: isDarkMode ? "#8AAAEB" : "#2850A4"
+    property string grabberCheckedColor: control.ribbonColors.switchFill
     property string grabberUncheckedColor: isDarkMode ? "#292929" : "white"
-    property string grabberTextCheckedColor: isDarkMode ? "black" : "white"
-    property string grabberTextUncheckedColor: isDarkMode ? "white" : "black"
-    property string grabberColor: isDarkMode ? control.pressed ? "#F8F8F8" : "white" : control.pressed ? "#4D4D4D":"#616161"
+    property color contrastBaseColor: control.ribbonColors.ribbon
+    // Follow the animated track. Explicit text colors still override these bindings.
+    property string grabberTextCheckedColor: RibbonTheme.contrastingText(
+        checked && track ? track.color : grabberCheckedColor, contrastBaseColor)
+    property string grabberTextUncheckedColor: RibbonTheme.contrastingText(
+        !checked && track ? track.color : grabberUncheckedColor, contrastBaseColor)
+    property string grabberColor: isDarkMode ? (down ? "#F8F8F8" : "white") : (down ? "#4D4D4D" : "#616161")
     property string borderColor: isDarkMode ? "white" : "#616161"
     property real borderWidth: 1.4
     property bool textBold: false
@@ -28,179 +35,99 @@ Button {
     property bool showTooltip: false
     property string tipText: text
 
-    background:Item{}
-    contentItem:Item{
-        id: item
-        implicitHeight: btn_layout.height + btn_layout.margins*2
-        implicitWidth: btn_layout.width + btn_layout.margins*2
-        RowLayout{
-            id: btn_layout
-            property int margins: 4
+    background: Item {}
+    contentItem: Item {
+        implicitHeight: row.implicitHeight + 8
+        implicitWidth: row.implicitWidth + 8
+
+        Row {
+            id: row
             spacing: 4
             anchors.centerIn: parent
             layoutDirection: control.textOnLeft ? Qt.RightToLeft : Qt.LeftToRight
-            Item{
-                id: btn
+
+            Rectangle {
+                id: track
                 implicitHeight: 20
-                implicitWidth: control.showGrabberText ? 20 + grabberText.anchors.margins * 2 + grabberText.contentWidth : 40
-                Rectangle{
-                    id:bg
-                    implicitWidth: btn.implicitWidth + border.width
-                    implicitHeight: btn.implicitHeight + border.width
-                    anchors.verticalCenter: parent.verticalCenter
-                    border.color: borderColor
-                    border.width: borderWidth
-                    radius: 12
-                    states: [
-                        State{
-                            name:"checked"
-                            when: control.checked
-                            PropertyChanges {
-                                target: bg
-                                color: grabberCheckedColor
-                            }
-                        },
-                        State{
-                            name:"unchecked"
-                            when: !control.checked
-                            PropertyChanges {
-                                target: bg
-                                color: grabberUncheckedColor
-                            }
-                        }
-                    ]
-                    transitions: [
-                        Transition {
-                            from: "checked"
-                            to:"unchecked"
-                            ColorAnimation {
-                                from: grabberCheckedColor
-                                to: grabberUncheckedColor
-                                duration: 200
-                                easing.type: Easing.OutSine
-                            }
-                        },
-                        Transition {
-                            from: "unchecked"
-                            to:"checked"
-                            ColorAnimation {
-                                from: grabberUncheckedColor
-                                to: grabberCheckedColor
-                                duration: 200
-                                easing.type: Easing.OutSine
-                            }
-                        }
-                    ]
+                implicitWidth: control.showGrabberText ? 28 + stateLabel.implicitWidth : 40
+                radius: height / 2
+                border.color: control.borderColor
+                border.width: control.borderWidth
+                color: control.checked ? control.grabberCheckedColor : control.grabberUncheckedColor
+                Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutSine } }
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    radius: height / 2
+                    color: "transparent"
+                    border.color: control.ribbonColors.accent
+                    border.width: 1
+                    visible: control.visualFocus
                 }
-                Rectangle{
-                    id: grabber
-                    implicitHeight: bg.implicitHeight - anchors.margins*2
-                    implicitWidth:implicitHeight
-                    radius: width / 2
-                    color: grabberColor
-                    anchors{
-                        verticalCenter: parent.verticalCenter
-                        margins: 4
-                    }
-                    scale: control.hovered && !control.pressed ? 1.2 : control.pressed ? 1.1 : 1.0
-                    x: control.checked ? btn.implicitWidth - anchors.margins - implicitWidth : anchors.margins
-                    z: 1
-                    Behavior on x {
-                        NumberAnimation{
-                            duration: 150
-                            easing.type: Easing.OutSine
-                        }
-                    }
-                    Behavior on scale {
-                        NumberAnimation{
-                            duration: 150
-                            easing.type: Easing.OutSine
-                        }
-                    }
-                    layer.enabled: true
-                    layer.effect: RibbonShadow{
-                        shadowOpacity: 0.2
-                        shadowColor: "black"
-                    }
-                }
+
                 Text {
-                    id: grabberText
+                    id: stateLabel
+                    objectName: "switchStateLabel"
                     text: control.grabberText
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.margins: 4
+                    x: control.checked ? parent.width - grabber.width - 8 - implicitWidth : grabber.width + 8
                     renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
                     visible: control.showGrabberText
-                    x: control.checked ? grabber.x - anchors.margins - contentWidth : grabber.x + grabber.width + anchors.margins
-                    z: 0
-                    font{
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutSine } }
+                    font {
                         family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
                         pixelSize: 9
                         bold: true
                     }
-                    Behavior on x {
-                        NumberAnimation{
-                            duration: 150
-                            easing.type: Easing.OutSine
-                        }
-                    }
-                    states: [
-                        State{
-                            name:"checked"
-                            when: control.checked
-                            PropertyChanges {
-                                target: grabberText
-                                color: grabberTextCheckedColor
-                            }
-                        },
-                        State{
-                            name:"unchecked"
-                            when: !control.checked
-                            PropertyChanges {
-                                target: grabberText
-                                color: grabberTextUncheckedColor
-                            }
-                        }
-                    ]
-                    transitions: [
-                        Transition {
-                            from: "checked"
-                            to:"unchecked"
-                            ColorAnimation {
-                                from: grabberTextCheckedColor
-                                to: grabberTextUncheckedColor
-                                duration: 200
-                                easing.type: Easing.OutSine
-                            }
-                        },
-                        Transition {
-                            from: "unchecked"
-                            to:"checked"
-                            ColorAnimation {
-                                from: grabberTextCheckedColor
-                                to: grabberTextUncheckedColor
-                                duration: 200
-                                easing.type: Easing.OutSine
-                            }
-                        }
-                    ]
+                    color: control.checked ? control.grabberTextCheckedColor : control.grabberTextUncheckedColor
                 }
-                RibbonToolTip{
-                    text: tipText
-                    visible: hovered && showTooltip && text
+
+                Rectangle {
+                    id: grabber
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: parent.height - 8
+                    width: height
+                    radius: height / 2
+                    color: control.grabberColor
+                    scale: control.down ? 1.1 : control.hovered ? 1.2 : 1
+                    x: control.checked ? parent.width - width - 4 : 4
+                    Behavior on x {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutSine }
+                    }
+                    Behavior on scale {
+                        NumberAnimation { duration: 150; easing.type: Easing.OutSine }
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -1
+                        anchors.topMargin: 0
+                        anchors.bottomMargin: -2
+                        radius: height / 2
+                        color: Qt.rgba(0, 0, 0, 0.08)
+                        z: -1
+                        visible: control.enabled
+                    }
+                }
+
+                RibbonToolTip {
+                    text: control.tipText
+                    visible: control.enabled && control.hovered && control.showTooltip && text.length > 0
                 }
             }
+
             Text {
-                id:label
-                text:control.text
-                Layout.alignment: Qt.AlignVCenter
+                text: control.text
+                anchors.verticalCenter: parent.verticalCenter
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
-                font{
+                font {
                     family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
                     pixelSize: control.textSize
                     bold: control.textBold
                 }
-                color: textColor
-                visible: text
+                color: control.textColor
+                visible: text.length > 0
             }
         }
     }

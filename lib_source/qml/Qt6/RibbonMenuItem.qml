@@ -5,33 +5,40 @@ import RibbonUI
 
 MenuItem {
     id: control
-    property bool isDarkMode: RibbonTheme.isDarkMode
+    property bool isDarkMode: menu && "isDarkMode" in menu ? menu.isDarkMode : RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property var iconSource
     property var iconSourceFilled
-    property bool showTooltip: label.contentWidth < label.implicitWidth
+    property bool showTooltip: label.truncated
     property alias imageIcon: pic_icon
     property alias ribbonIcon: rib_icon
-    property string bgColor: !isDarkMode ? "#E8E9E9" : "#303131"
-    property string hoverColor: !isDarkMode ? "#506BBD" : "#2A4299"
-    property string textColor: isDarkMode ? "white" : hovered ? "white" : "black"
+    // Keyboard navigation can move the highlight while the pointer stays over another item.
+    readonly property bool showHighlight: enabled && (highlighted || down || visualFocus
+                                                       || (hovered && (!menu || menu.currentIndex < 0)))
+    property string bgColor: "transparent"
+    property string hoverColor: control.ribbonColors.menuHighlight
+    property string pressedColor: Qt.darker(hoverColor, 1.15)
+    property string textColor: showHighlight ? "white" : control.ribbonColors.ink
+    opacity: enabled ? 1 : 0.3
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: visible ? Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding) : 0
-    opacity: enabled ? 1.0 : 0.3
     padding: 0
-    leftPadding: 12
-    rightPadding: 0
-    verticalPadding: 0
-    focusPolicy:Qt.TabFocus
+    leftPadding: mirrored ? 6 : 12
+    rightPadding: mirrored ? 12 : 6
+    topInset: 1
+    bottomInset: 1
+    focusPolicy: Qt.TabFocus
+    hoverEnabled: true
     spacing: 5
 
     indicator: RibbonIcon {
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding : control.leftPadding) : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
         visible: control.checkable || control.checked
-        filled: control.hovered || control.pressed
+        filled: control.showHighlight
         iconSource: control.checked ? RibbonIcons.CheckmarkCircle : RibbonIcons.Circle
         iconSourceFilled: control.checked ? RibbonIcons_Filled.CheckmarkCircle : RibbonIcons_Filled.Circle
         color: textColor
@@ -39,10 +46,10 @@ MenuItem {
     }
 
     arrow: RibbonIcon {
-        x: control.mirrored ? control.padding : control.width - width - control.padding
+        x: control.mirrored ? control.leftPadding : control.width - width - control.rightPadding
         y: control.topPadding + (control.availableHeight - height) / 2
         color: textColor
-        visible: control.subMenu
+        visible: !!control.subMenu
         iconSource: RibbonIcons.ChevronCircleRight
         iconSourceFilled: RibbonIcons_Filled.ChevronCircleRight
         iconSize: label.contentHeight
@@ -50,28 +57,29 @@ MenuItem {
 
     contentItem: Item{
         RowLayout{
+            id: tipHost
+            readonly property bool tipRequested: control.hovered && control.enabled && control.showTooltip && control.text.length > 0
+            property RibbonToolTip tipInstance: null
+            onTipRequestedChanged: {
+                if (tipRequested && !tipInstance)
+                    tipInstance = tipComponent.createObject(tipHost)
+            }
             readonly property real arrowPadding: control.subMenu && control.arrow ? control.arrow.width + control.spacing : 0
-            readonly property real indicatorPadding: control.checkable && control.indicator ? control.indicator.width + control.spacing : 0
+            readonly property real indicatorPadding: control.indicator && control.indicator.visible ? control.indicator.width + control.spacing : 0
             anchors.leftMargin: !control.mirrored ? indicatorPadding : arrowPadding
             anchors.rightMargin: control.mirrored ? indicatorPadding : arrowPadding
             anchors.fill: parent
             spacing: control.spacing
-            height: Math.max(rib_icon.visible ? rib_icon.contentHeight : 0, pic_icon.visible ? pic_icon.height : 0, label.contentHeight)
             layoutDirection: control.mirrored ? Qt.RightToLeft : Qt.LeftToRight
-            width: {
-                let w = control.width
-                w = w - arrowPadding - indicatorPadding - 25
-                return w
-            }
 
             RibbonIcon{
                 id :rib_icon
                 iconSource: typeof(control.iconSource) === "number" ? control.iconSource : 0
-                iconSourceFilled: typeof(control.iconSourceFilled) === "number" ? control.iconSourceFilled : iconSource
+                iconSourceFilled: typeof(control.iconSourceFilled) === "number" ? control.iconSourceFilled : 0
                 iconSize: label.visible ? label.contentHeight : 16
                 visible: typeof(control.iconSource) === "number" && control.iconSource
                 Layout.alignment: Qt.AlignVCenter
-                filled: pressed || checked
+                filled: control.down || control.checked
                 color: textColor
             }
             Image {
@@ -96,34 +104,26 @@ MenuItem {
                 color: textColor
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
                 visible: text
-                Layout.preferredWidth:{
-                    let w = 0
-                    w += rib_icon.visible ? rib_icon.contentWidth : 0
-                    w += pic_icon.visible ? pic_icon.width : 0
-                    w += (rib_icon.visible || pic_icon.visible) && label.text ? spacing : 0
-                    return parent.width - w
-                }
+                Layout.minimumWidth: 0
+                Layout.fillWidth: true
             }
-            RibbonToolTip{
-                id: tooltip
-                visible: hovered && showTooltip && control.text
-                text: control.text
+            Component {
+                id: tipComponent
+                RibbonToolTip {
+                    text: control.text
+                    // Start the original delay only after the popup has a parent.
+                    visible: !!tipHost.tipInstance && tipHost.tipRequested
+                }
             }
         }
     }
 
-    background: Item {
+    background: Rectangle {
         implicitWidth: 230
-        implicitHeight: label.contentHeight + 14
-        Rectangle {
-            anchors.centerIn: parent
-            anchors.margins: 6
-            width: parent.width
-            height: parent.height - anchors.margins / 2
-
-            clip: visible
-            radius: 4
-            color: control.hovered ?hoverColor : bgColor
-        }
+        implicitHeight: label.contentHeight + 12
+        radius: RibbonTheme.metrics.fieldRadius
+        color: !control.showHighlight ? control.bgColor : control.down ? control.pressedColor : control.hoverColor
+        border.width: control.visualFocus ? 1 : 0
+        border.color: control.pressedColor
     }
 }

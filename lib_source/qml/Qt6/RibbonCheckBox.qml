@@ -5,86 +5,96 @@ import RibbonUI
 
 Button {
     id: control
+    opacity: enabled ? 1 : 0.55
     padding: 0
     leftPadding: 0
     rightPadding: 0
-    focusPolicy:Qt.TabFocus
+    hoverEnabled: true
+    focusPolicy: Qt.TabFocus
     checkable: true
 
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property int btnSize: 16
     property string borderColor: isDarkMode ? "white" : "black"
     property real borderWidth: 1.4
-    property string iconColor: "white"
-    property string iconFilledBgColor: "#2143AB"
-    property string textColor: isDarkMode ? "white" : "black"
+    property string iconColor: control.ribbonColors.onCheckFill
+    property string iconFilledBgColor: control.ribbonColors.checkFill
+    property string textColor: control.ribbonColors.ink
     property int textSize: 12
     property bool textBold: false
     property bool textOnLeft: false
     property bool showTooltip: false
     property string tipText: text
 
-    background: Item{}
-    contentItem: Item{
-        id: item
-        implicitHeight: btn_layout.height + btn_layout.margins*2
-        implicitWidth: btn_layout.width + btn_layout.margins*2
-        RowLayout{
-            id: btn_layout
-            property int margins: 4
+    background: Item {}
+    contentItem: Item {
+        implicitHeight: row.implicitHeight + 8
+        implicitWidth: row.implicitWidth + 8
+
+        Row {
+            id: row
+            spacing: 5
             anchors.centerIn: parent
             layoutDirection: control.textOnLeft ? Qt.RightToLeft : Qt.LeftToRight
+
             Rectangle {
-                id: bg
+                id: box
+                anchors.verticalCenter: parent.verticalCenter
                 implicitHeight: control.btnSize
-                implicitWidth: implicitHeight
+                implicitWidth: control.btnSize
+                radius: 0.225 * control.btnSize
+                border.color: control.borderColor
+                border.width: control.borderWidth
                 color: "transparent"
-                border{
-                    color: control.borderColor
-                    width: control.borderWidth
-                }
-                radius: 0.225 * btnSize
-                Rectangle{
-                    id: bg_fill
+
+                // Hover previews the check colour inside the original outline.
+                Rectangle {
                     anchors.fill: parent
-                    scale: control.hovered || control.pressed ? 0.6 : 1.05
-                    radius: 0.225 * btnSize
-                    color: !control.pressed?control.iconFilledBgColor:Qt.darker(control.iconFilledBgColor)
-                    visible: control.hovered || control.pressed || control.checked
-                    Behavior on scale{
-                        NumberAnimation{
-                            duration: 150
-                            easing.type: Easing.OutSine
-                        }
-                    }
+                    radius: box.radius
+                    visible: control.checked || control.down || control.hovered
+                    scale: control.hovered || control.down ? 0.6 : 1.05
+                    color: control.down ? Qt.darker(control.iconFilledBgColor) : control.iconFilledBgColor
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutSine } }
                 }
-                RibbonIcon{
-                    id: check_icon
-                    anchors.centerIn: bg
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    color: "transparent"
+                    radius: box.radius + 3
+                    border.color: control.ribbonColors.accent
+                    border.width: 1
+                    visible: control.visualFocus
+                }
+
+                RibbonIcon {
+                    anchors.centerIn: parent
                     iconSource: RibbonIcons.Checkmark
                     iconSourceFilled: RibbonIcons_Filled.Checkmark
-                    font.pixelSize: bg.height-4
-                    filled: checked
-                    visible: control.pressed || control.checked
-                    color: !control.pressed?control.iconColor:Qt.darker(control.iconColor)
+                    iconSize: Math.max(1, box.height - 4)
+                    filled: control.checked
+                    visible: control.checked || control.down
+                    color: control.down ? Qt.darker(control.iconColor) : control.iconColor
                 }
-                RibbonToolTip{
-                    text: tipText
-                    visible: hovered && showTooltip && text
+
+                RibbonToolTip {
+                    text: control.tipText
+                    visible: control.enabled && control.hovered && control.showTooltip && text.length > 0
                 }
             }
+
             Text {
-                id:label
-                text:control.text
-                Layout.alignment: Qt.AlignVCenter
-                font{
+                text: control.text
+                anchors.verticalCenter: parent.verticalCenter
+                font {
                     family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
                     pixelSize: control.textSize
                     bold: control.textBold
                 }
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
-                color: textColor
-                visible: text
+                color: control.textColor
+                visible: text.length > 0
             }
         }
     }

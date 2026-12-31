@@ -61,18 +61,19 @@ Popup {
             anchors.margins: blur.maskBorderWidth
             glowRadius: 20
             spread: 0
-            color: RibbonTheme.isDarkMode ? Qt.rgba(0,0,0,0.7) : Qt.rgba(0,0,0,0.45)
+            color: Qt.rgba(0, 0, 0, RibbonTheme.isDarkMode ? 0.70 : 0.45)
             cornerRadius: blur.radius + glowRadius + 10
         }
         RibbonBlur{
             implicitHeight: parent.height
             implicitWidth: parent.width
             id: blur
+            enableEffect: popup.blurEnabled && popup.visible
+            clipToRadius: effectActive
             radius: 7
             maskOpacity: blurEnabled ? 0.9 : 1
-            maskBorderColor: RibbonTheme.modernStyle ?
-                                   RibbonTheme.isDarkMode ? "#7A7A7A" : "#2C59B7" :
-            RibbonTheme.isDarkMode ? "#5C5D5D" : "#B5B4B5"
+            maskBorderColor: RibbonTheme.modernStyle ? RibbonTheme.palette.windowBorder
+                                                      : RibbonTheme.palette.classicBorder
             maskBorderWidth: 1
         }
     }

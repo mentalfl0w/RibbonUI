@@ -5,7 +5,9 @@ import RibbonUI 1.1
 
 MenuSeparator {
     id: control
-    property bool isDarkMode: RibbonTheme.isDarkMode
+    property bool isDarkMode: ListView.view && "isDarkMode" in ListView.view
+                              ? ListView.view.isDarkMode : RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property string color: isDarkMode ? "#4A4B4C" : "#D1D2D2"
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)

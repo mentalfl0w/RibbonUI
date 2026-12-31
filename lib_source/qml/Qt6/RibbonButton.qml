@@ -6,6 +6,7 @@ import RibbonUI
 Button {
     id: root
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property bool showBg: true
     property bool showHoveredBg: true
     property bool adaptHeight: false
@@ -14,44 +15,61 @@ Button {
     property var iconSourceFilled
     property alias imageIcon: pic_icon
     property alias ribbonIcon: rib_icon
-    property string bgColor: isDarkMode ? "#626262" : "white"
-    property string hoverColor: isDarkMode ? showBg ? "#818181" : "#5E5D5D" : showBg ? "#ECEAE9" : "#B0B0B1"
-    property string pressedColor: isDarkMode ? showBg ? "#424242" : "#5C5C5C" : showBg ? "#CCCBCB" : "#9D9B9B"
-    property string checkedColor: pressedColor
-    property string textColor: isDarkMode ? "white" : "black"
+    property string bgColor: root.ribbonColors.buttonFace
+    property string hoverColor: showBg ? root.ribbonColors.hover : root.ribbonColors.flatHover
+    readonly property string _themePressed: showBg ? root.ribbonColors.pressed : root.ribbonColors.flatPressed
+    property string pressedColor: _themePressed
+    // A local pressed color also styled the checked state in 1.1.1.
+    property string checkedColor: pressedColor !== _themePressed ? pressedColor
+                                  : (showBg ? root.ribbonColors.checked : root.ribbonColors.flatChecked)
+    property string textColor: root.ribbonColors.ink
     property bool textColorReverse: true
     property string tipText: text
-    opacity: enabled ? 1.0 : 0.3
+    opacity: enabled ? 1 : 0.3
+    readonly property color foreground: !showBg && textColorReverse && (hovered || down || checked)
+                                        ? Qt.lighter(textColor) : textColor
     padding: 0
     leftPadding: 0
     rightPadding: 0
-    focusPolicy:Qt.TabFocus
+    focusPolicy: Qt.TabFocus
+    hoverEnabled: true
     background: Rectangle{
         implicitWidth: contentItem.implicitWidth
         implicitHeight: contentItem.implicitHeight
         visible: showBg
-        border.color: isDarkMode ? "#7F7F7F" : "#D2D1CE"
+        border.color: root.ribbonColors.buttonStroke
         border.width: 1
-        radius: 5
+        radius: RibbonTheme.metrics.controlRadius
         color: bgColor
     }
     contentItem: Item{
+        id: tipHost
+        readonly property bool tipRequested: root.hovered && root.enabled && !root.down && root.showTooltip && root.tipText.length > 0
+        property RibbonToolTip tipInstance: null
+        onTipRequestedChanged: {
+            if (tipRequested && !tipInstance)
+                tipInstance = tipComponent.createObject(tipHost)
+        }
         clip: true
         implicitWidth: layout.width + 13
-        implicitHeight: adaptHeight?root.parent.height>=layout.height?root.parent.height:layout.height:layout.height + 10
+        implicitHeight: adaptHeight && root.parent ? Math.max(root.parent.height, layout.height) : layout.height + 10
         Rectangle{
             anchors.fill: parent
             radius: background.radius
             color: {
-                if (root.pressed)
-                    return pressedColor
+                if (!showHoveredBg)
+                    return "transparent"
+                if (!root.enabled)
+                    return root.checked ? root.checkedColor : "transparent"
+                if (root.down)
+                    return root.pressedColor
                 if (root.hovered)
-                    return hoverColor
-                if (root.checked)
-                    return checkedColor
-                return "transparent"
+                    return root.hoverColor
+                return root.checked ? root.checkedColor : "transparent"
             }
-            visible: showHoveredBg
+            border.color: root.visualFocus && !root.textColorReverse ? root.foreground : root.ribbonColors.accent
+            border.width: root.visualFocus ? 2 : root.checked && root.hovered && !root.down ? 1 : 0
+            visible: showHoveredBg || root.visualFocus
             Behavior on color {
                 ColorAnimation {
                     duration: 60
@@ -76,17 +94,12 @@ Button {
             RibbonIcon{
                 id :rib_icon
                 iconSource: typeof(root.iconSource) === "number" ? root.iconSource : 0
-                iconSourceFilled: typeof(root.iconSourceFilled) === "number" ? root.iconSourceFilled : iconSource
+                iconSourceFilled: typeof(root.iconSourceFilled) === "number" ? root.iconSourceFilled : 0
                 iconSize: label.visible ? label.contentHeight : 16
                 visible: typeof(root.iconSource) === "number"
                 Layout.alignment: Qt.AlignVCenter
-                filled: pressed || checked
-                color: {
-                    if (!showBg && (hovered || checked || pressed) && textColorReverse)
-                        return Qt.lighter(textColor)
-                    else
-                        return textColor
-                }
+                filled: root.down || root.checked
+                color: root.foreground
                 Behavior on color {
                     ColorAnimation {
                         duration: 60
@@ -115,17 +128,16 @@ Button {
                 font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
                 visible: text
-                color: {
-                    if (!showBg && (hovered || checked || pressed) && textColorReverse)
-                        return Qt.lighter(textColor)
-                    else
-                        return textColor
-                }
+                color: root.foreground
             }
         }
-        RibbonToolTip{
-            text: tipText
-            visible: hovered && showTooltip && text
+        Component {
+            id: tipComponent
+            RibbonToolTip {
+                text: root.tipText
+                // Start the original delay only after the popup has a parent.
+                visible: !!tipHost.tipInstance && tipHost.tipRequested
+            }
         }
     }
 }

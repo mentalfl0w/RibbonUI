@@ -11,16 +11,16 @@ ToolTip {
     contentItem: Text {
         text: control.text
         font: control.font
-        color: RibbonTheme.isDarkMode ? "white" : "black"
+        color: RibbonTheme.palette.ink
         renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
     }
 
     background: Rectangle {
-        radius: 3
-        color: RibbonTheme.modernStyle ? isDarkMode ? "black" : "white" : RibbonTheme.isDarkMode ? "#2C2C29" : "#E0E0E2"
+        radius: RibbonTheme.metrics.indicatorRadius
+        color: RibbonTheme.modernStyle ? RibbonTheme.palette.tooltip : RibbonTheme.palette.classicTooltip
         layer.enabled: !RibbonTheme.modernStyle
         layer.effect: RibbonShadow{}
-        border.color: RibbonTheme.modernStyle ? isDarkMode ? "#ADADAD" : "#616161" : isDarkMode ? "#5C5D5D" : "#B5B4B5"
+        border.color: RibbonTheme.modernStyle ? RibbonTheme.palette.tooltipBorder : RibbonTheme.palette.classicBorder
         border.width: 1
     }
 }

@@ -8,23 +8,14 @@ Text {
     property int iconSourceFilled
     clip: true
 
-    onIconSourceChanged: {
-        if (typeof(iconSourceFilled) === 'undefined' || iconSourceFilled === iconSource)
-            iconSourceFilled = iconSource - 1
-    }
-
-    color: "black"
+    color: RibbonTheme.palette.ink
     id:text_icon
-    font.family: loader.name
+    font.family: RibbonTheme.iconFontFamily
     font.pixelSize: iconSize
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
     renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
-    text: (String.fromCharCode(filled ? iconSourceFilled : iconSource).toString(16))
-
-    FontLoader{
-        id: loader
-        source: "resources/FluentSystemIcons-Resizable.ttf"
-    }
+    text: String.fromCharCode(!filled ? iconSource : iconSourceFilled > 0
+                              ? iconSourceFilled : RibbonTheme.filledIcon(iconSource))
 
 }
