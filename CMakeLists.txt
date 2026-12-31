@@ -12,6 +12,7 @@ cmake_path(SET QT_SDK_DIR NORMALIZE ${QT_SDK_DIR})
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/.cmake/ ${CMAKE_CURRENT_LIST_DIR}/3rdparty/Qt5QMLPlugin)
 
 # Set RibbonUI QML Plugin Directory
+option(RIBBONUI_BUILD_QUICK "Build the RibbonUI Quick module and optional demo." ON)
 option(RIBBONUI_BUILD_EXAMPLES "Build RibbonUI APP." ON)
 option(RIBBONUI_BUILD_QWINDOWKIT "Build QWindowKit." ON)
 option(RIBBONUI_BUILD_STATIC_LIB "Build RibbonUI static library." OFF)
@@ -26,6 +27,11 @@ if(APPLE AND RIBBONUI_UNIVERSAL_BUILD_MACOS)
     endif()
 else()
     set(RIBBONUI_UNIVERSAL_BUILD_MACOS OFF)
+endif()
+
+add_subdirectory(core)
+if(NOT RIBBONUI_BUILD_QUICK)
+    return()
 endif()
 
 if(NOT RIBBONUI_QML_PLUGIN_DIRECTORY)
