@@ -60,6 +60,7 @@ set(qml_prefix "qml/Qt${QT_VERSION_MAJOR}/")
 
 # Add prefix to all QML files
 list(TRANSFORM qml_files PREPEND ${qml_prefix})
+list(APPEND qml_files "qml/RibbonThemeCenter.qml")
 # Rectangle gained individual corner radii in Qt 6.7.
 if(QT_VERSION_MAJOR EQUAL 6 AND QT_VERSION VERSION_LESS "6.7")
     list(APPEND qml_files "qml/Qt5/RibbonSurface.qml")

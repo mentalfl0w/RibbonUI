@@ -439,4 +439,71 @@
         <translation>English (UK)</translation>
     </message>
 </context>
+<context>
+    <name>RibbonThemeCenter</name>
+    <message>
+        <source>Word</source>
+        <translation>Word</translation>
+    </message>
+    <message>
+        <source>Teal</source>
+        <translation>Teal</translation>
+    </message>
+    <message>
+        <source>Forest</source>
+        <translation>Forest</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Berry</source>
+        <translation>Berry</translation>
+    </message>
+    <message>
+        <source>Copper</source>
+        <translation>Copper</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>Slate</translation>
+    </message>
+    <message>
+        <source>Custom color</source>
+        <translation>Custom color</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Restore Word colors</source>
+        <translation>Restore Word colors</translation>
+    </message>
+    <message>
+        <source>Use six hex digits, for example #007E83.</source>
+        <translation>Use six hex digits, for example #007E83.</translation>
+    </message>
+    <message>
+        <source>Match the window border to the custom color</source>
+        <translation>Match the window border to the custom color</translation>
+    </message>
+    <message>
+        <source>Window border</source>
+        <translation>Window border</translation>
+    </message>
+    <message>
+        <source>Active tab</source>
+        <translation>Active tab</translation>
+    </message>
+    <message>
+        <source>Focus</source>
+        <translation>Focus</translation>
+    </message>
+    <message>
+        <source>Selection</source>
+        <translation>Selection</translation>
+    </message>
+</context>
 </TS>

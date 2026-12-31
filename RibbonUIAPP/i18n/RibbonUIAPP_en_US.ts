@@ -218,6 +218,10 @@
 <context>
     <name>SettingsMenuPage</name>
     <message>
+        <source>Theme center</source>
+        <translation>Theme center</translation>
+    </message>
+    <message>
         <location filename="../qml/Qt5/pages/SettingsMenuPage.qml" line="10"/>
         <location filename="../qml/Qt6/pages/SettingsMenuPage.qml" line="10"/>
         <source>Settings</source>
@@ -377,6 +381,10 @@
 </context>
 <context>
     <name>TabBar</name>
+    <message>
+        <source>Custom colors</source>
+        <translation>Custom colors</translation>
+    </message>
     <message>
         <location filename="../qml/Qt5/components/TabBar.qml" line="38"/>
         <source>Basic</source>

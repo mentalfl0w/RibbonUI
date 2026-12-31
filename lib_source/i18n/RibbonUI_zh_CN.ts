@@ -439,4 +439,71 @@
         <translation>英文（英国）</translation>
     </message>
 </context>
+<context>
+    <name>RibbonThemeCenter</name>
+    <message>
+        <source>Word</source>
+        <translation>Word</translation>
+    </message>
+    <message>
+        <source>Teal</source>
+        <translation>青碧</translation>
+    </message>
+    <message>
+        <source>Forest</source>
+        <translation>松绿</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>紫罗兰</translation>
+    </message>
+    <message>
+        <source>Berry</source>
+        <translation>莓红</translation>
+    </message>
+    <message>
+        <source>Copper</source>
+        <translation>赤铜</translation>
+    </message>
+    <message>
+        <source>Slate</source>
+        <translation>石板灰</translation>
+    </message>
+    <message>
+        <source>Custom color</source>
+        <translation>自定义颜色</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <source>Restore Word colors</source>
+        <translation>恢复 Word 原色</translation>
+    </message>
+    <message>
+        <source>Use six hex digits, for example #007E83.</source>
+        <translation>请输入六位十六进制色值，例如 #007E83。</translation>
+    </message>
+    <message>
+        <source>Match the window border to the custom color</source>
+        <translation>窗口边框跟随自定义主题色</translation>
+    </message>
+    <message>
+        <source>Window border</source>
+        <translation>窗口边框</translation>
+    </message>
+    <message>
+        <source>Active tab</source>
+        <translation>当前页签</translation>
+    </message>
+    <message>
+        <source>Focus</source>
+        <translation>焦点</translation>
+    </message>
+    <message>
+        <source>Selection</source>
+        <translation>选区</translation>
+    </message>
+</context>
 </TS>
