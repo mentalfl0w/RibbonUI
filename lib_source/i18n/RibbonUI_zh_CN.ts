@@ -53,6 +53,24 @@
     </message>
 </context>
 <context>
+    <name>RibbonDatePicker</name>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="24"/>
+        <source>Year</source>
+        <translation>年</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="36"/>
+        <source>Month</source>
+        <translation>月</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="47"/>
+        <source>Day</source>
+        <translation>日</translation>
+    </message>
+</context>
+<context>
     <name>RibbonLineEdit</name>
     <message>
         <location filename="../qml/Qt5/RibbonLineEdit.qml" line="19"/>

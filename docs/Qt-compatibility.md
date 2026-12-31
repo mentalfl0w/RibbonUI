@@ -84,3 +84,58 @@ ctest --test-dir build/core-tests -C Release --output-on-failure
 ```
 
 控件键鼠测试见 [交互回归](../tests/controlchecks/README.md)。其他测试分别见 [圆角和模糊](../tests/renderchecks/README.md)、[表格](../tests/tablechecks/README.md) 与 [双引擎](../tests/widgetchecks/README.md)。图形测试需要支持着色器的显示环境。
+
+## 选择器与原生 Widgets
+
+Qt 5.15 和 Qt 6 共用三个 QML 文件。导入 `RibbonUI 1.1` 即可使用。
+
+| 组件 | 可读写属性 | 用户操作 |
+| --- | --- | --- |
+| RibbonSwatchColorPicker | currentColor、colors | 每行八个色块，支持键盘和鼠标 |
+| RibbonColorPicker | currentColor、colors | 从色板选择颜色或分别输入 0 到 255 的 RGBA 值 |
+| RibbonDatePicker | currentDate | 年、月、日分别输入，换月时超出月末的日期自动回退到最后一天 |
+
+三个选择器均提供 `activated(value)`。程序设置选中值时只触发属性变化通知。日期按本地日历处理，年份输入范围为 1 到 9999。
+
+### 使用 C++ 组件
+
+在顶层打开 `RIBBONUI_BUILD_WIDGETS` 并链接 `RibbonUI::Widgets`。仅使用原生组件时可以关闭 Quick。下列命令同时构建并运行原生测试。
+
+```sh
+cmake -S . -B build/native -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_WIDGET_TESTS=ON
+cmake --build build/native
+ctest --test-dir build/native --output-on-failure
+```
+
+```cpp
+#include <ribbonpickers.h>
+#include <ribboncontrols.h>
+
+auto *picker = new Ribbon::RibbonColorPicker(parent);
+picker->swatchPicker()->setColors({QColor(Qt::red), QColor(Qt::blue)});
+picker->setCurrentColor(QColor(44, 89, 183));
+auto *date = new Ribbon::RibbonDatePicker(parent);
+date->setCurrentDate(QDate(2024, 2, 29));
+```
+
+`ribbonpickers.h` 还提供 `RibbonSpinBox` 和独立的 `RibbonSwatchColorPicker`。
+`ribboncontrols.h` 提供 `RibbonCheckBox`、`RibbonRadioButton`、`RibbonSwitchButton` 和 `RibbonLineEdit`。这些组件从 QWidget 调色板判断明暗模式，使用 Core 的默认颜色。QML 的运行时主题覆盖不会自动传给 Widgets。
+
+### 对比依赖升级前后的窗口
+
+分别构建基线和升级后的共享插件。Linux 基线需加 `-DCMAKE_POSITION_INDEPENDENT_CODE=ON`。在同一显示器、字体、DPI 和 Qt SDK 下，分别指定插件目录的父目录，使用独立的测试构建目录。以下命令以 Linux 为例。
+
+```sh
+for version in before after; do
+    root="$PWD/build/$version/qml"
+    out="$PWD/build/visual-$version"
+    cmake -S tests/visualchecks -B "$out" -DRIBBONUI_IMPORT_ROOT="$root"
+    cmake --build "$out"
+    scene="$PWD/tests/visualchecks"
+    (cd "$out" && ./ribbon_visualchecks -input "$scene" -import "$root")
+done
+cmp build/visual-{before,after}/light.png
+cmp build/visual-{before,after}/dark.png
+```
+
+场景通过 `RibbonUI::registerTypes` 注册 QWindowKit，在 RibbonWindow 中展示五个控件，包含应用绘制的标题栏。截图不包含操作系统合成的阴影和外框。

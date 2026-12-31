@@ -1,0 +1,16 @@
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+add_library(RibbonUIWidgets STATIC include/ribboncontrols.h source/ribboncontrols.cpp
+    include/ribbonpickers.h source/ribbonpickers.cpp)
+add_library(RibbonUI::Widgets ALIAS RibbonUIWidgets)
+set_target_properties(RibbonUIWidgets PROPERTIES AUTOMOC ON)
+target_include_directories(RibbonUIWidgets PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_link_libraries(RibbonUIWidgets PUBLIC RibbonUI::Core Qt${QT_VERSION_MAJOR}::Widgets)
+
+if(RIBBONUI_WIDGET_TESTS)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
+    add_executable(ribbon_native_tests tests/pickers.cpp)
+    set_target_properties(ribbon_native_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(ribbon_native_tests PRIVATE RibbonUI::Widgets Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME ribbon_native_tests COMMAND ribbon_native_tests)
+    set_tests_properties(ribbon_native_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
