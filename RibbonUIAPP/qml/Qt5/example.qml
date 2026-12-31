@@ -14,13 +14,21 @@ RibbonWindow {
     comfirmedQuit: true
     property bool modernStyle: RibbonTheme.modernStyle
 
+    Connections {
+        target: RibbonTheme
+        function onConfigurationChanged() {
+            RibbonConfig.set("Theme", "Accent", RibbonTheme.customAccent ? String(RibbonTheme.accentColor) : "")
+            RibbonConfig.set("Theme", "MatchBorder", RibbonTheme.borderFollowsAccent)
+        }
+    }
+
     RibbonMessageBarGroup{
         id: msg_bar
         implicitWidth: windowItems.width
         x: windowItems.x
         y: titleBar.height + tab_bar.y + tab_bar.height - tab_bar.modernMargin + msg_bar.topMargin
         target: windowItems
-        targetRect: Qt.rect(tab_bar.x,y,width,height)
+        targetRect: mappedTargetRect()
         Component.onCompleted: {
             messageModel.append([{
                     type: RibbonMessageBar.Info,
@@ -142,12 +150,18 @@ RibbonWindow {
         }
         target: windowItems
         blurEnabled: true
-        targetRect: Qt.rect(windowItems.x + x, windowItems.y + y, width, height)
+        targetRect: Qt.rect(x - windowItems.x, y - windowItems.y, width, height)
+    }
+    // The overlay must belong to a shown window before positioning a popup.
+    function openInitialTour() {
+        if (root.visible) {
+            root.visibleChanged.disconnect(openInitialTour)
+            tour.open()
+        }
     }
     Component.onCompleted: {
-        RibbonUI.autoLoadLanguage = true
-        RibbonUI.setTranslator(Localization)
-        tour.open()
+        root.visibleChanged.connect(openInitialTour)
+        openInitialTour()
     }
 
     TabBar{

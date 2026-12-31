@@ -11,7 +11,9 @@ Window {
     width: container.width
     height: container.height
     color: "transparent"
-    property real delayMS: 2000
+    property real delayMS: 0
+    // Opt in for single-use splash content. The window still owns its home.
+    property bool releaseContentOnFinish: false
     property alias contentArgs: container.args
     property var homeArgs: ({})
     property string contentSource: "RibbonSplashScreenContent.qml"
@@ -27,17 +29,19 @@ Window {
         property var args: ({})
         Loader{
             id: loader
+            active: !root.releaseContentOnFinish || !internal.completed || root.visible
             sourceComponent: contentSource ? undefined : contentItems
             source: contentSource ? contentSource : ""
-            onLoaded: {
-                root.showLoadingLog.connect(item.dealWithLog)
-                item.onDestroyed.connect(function(){
-                        root.showLoadingLog.disconnect(item.dealWithLog)
-                })
-                loadItemArgs()
+            onLoaded: root.loadItemArgs()
+            Connections {
+                target: root
+                function onShowLoadingLog(log, others) {
+                    if (loader.item)
+                        loader.item.dealWithLog(log, others)
+                }
             }
             onStatusChanged: {
-                if(status === Loader.Null &&
+                if(active && status === Loader.Null &&
                         ((contentSource !== source) ||
                          (contentItems !== sourceComponent))){
                     sourceComponent = contentSource ? undefined : contentItems
@@ -47,61 +51,84 @@ Window {
         }
     }
 
-    QtObject{
+    QtObject {
         id: internal
-        property bool isComponentReady: false
         property var component
+        property var incubator
         property var home
+        property bool delayElapsed: false
+        property bool completed: false
 
-        onIsComponentReadyChanged: {
-            if(isComponentReady)
-                timer.running = true
-        }
-
-        function dealWithHome(component, home){
-            if (!(home.object instanceof Window))
-            {
-                console.error("RibbonSplashScreen: Error loading Home because instance is not Window.")
+        function loadIfReady() {
+            if (!component || completed || incubator)
+                return
+            if (component.status === Component.Error) {
+                console.error("RibbonSplashScreen:", component.errorString())
                 return
             }
-            home = home.object
-            home.onClosing.connect(function() {
-                if(!home.visible){
-                    component.destroy()
-                    home.destroy()
-                }
-            });
-            home.raise()
-            home.requestActivate()
+            if (component.status !== Component.Ready || !delayElapsed)
+                return
+            incubator = component.incubateObject(null, root.homeArgs)
+            if (!incubator) {
+                console.error("RibbonSplashScreen: failed to create main window")
+                return
+            }
+            if (incubator.status === Component.Loading)
+                incubator.onStatusChanged = checkHome
+            else
+                checkHome(incubator.status)
         }
 
-        function configHome(){
-            let home = internal.component.incubateObject(null, root.homeArgs)
-            if (home.status !== Component.Ready) {
-                home.onStatusChanged = function(status) {
-                    if (status === Component.Ready) {
-                        console.debug("RibbonSplashScreen:", "Object", home.object, "is now ready.")
-                        dealWithHome(internal.component, home)
-                    }
-                }
-            } else {
-                console.debug("RibbonSplashScreen:", "Object", home.object, "is ready immediately.")
-                dealWithHome(internal.component, home)
+        function checkHome(status) {
+            if (status === Component.Loading)
+                return
+            if (status !== Component.Ready || !(incubator.object instanceof Window)) {
+                console.error("RibbonSplashScreen: expected a Window for", root.homeUrl)
+                return
             }
+            home = incubator.object
+            // Don't spend frames on the incomplete main scene while incubating.
+            // An intentionally hidden window still belongs to its finished handler.
+            const present = !home.visible && home instanceof RibbonWindow && home.deferShowUntilIncubated
+            if (!home.visible && !present) {
+                finish()
+                return
+            }
+            home.frameSwapped.connect(finish)
+            if (present)
+                home._presentWindow()
+            home.raise()
+            home.requestActivate()
+            home.update()
+            fallback.start()
+        }
+
+        function finish() {
+            if (completed)
+                return
+            completed = true
+            fallback.stop()
+            if (home)
+                home.frameSwapped.disconnect(finish)
+            root.visible = false
+            root.finished()
         }
     }
 
-    Timer{
-        id: timer
-        interval: root.delayMS
-        repeat: false
-        running: false
+    Timer {
+        id: minimumDelay
+        interval: Math.max(0, root.delayMS)
         onTriggered: {
-            internal.isComponentReady = false
-            root.visible = false
-            internal.configHome()
-            finished()
+            internal.delayElapsed = true
+            internal.loadIfReady()
         }
+    }
+
+    // Occluded windows may never swap a frame.
+    Timer {
+        id: fallback
+        interval: 1000
+        onTriggered: internal.finish()
     }
 
     WindowAgent {
@@ -125,24 +152,12 @@ Window {
         raise()
         requestActivate()
 
-        const component = Qt.createComponent(root.homeUrl, Component.Asynchronous, null)
-
-        if(component.status !== Component.Ready){
-            component.statusChanged.connect(function(){
-                if (component.status === Component.Ready) {
-                    console.debug("RibbonSplashScreen:", "Component", component, "is now ready.")
-                    internal.component = component
-                    internal.isComponentReady = true
-                } else if (component.status === Component.Error) {
-                    console.error("RibbonSplashScreen: Error loading Window Component:", component.errorString())
-                }
-            })
-        }
-        else{
-            console.debug("RibbonSplashScreen:", component, "is ready immediately.")
-            internal.component = component
-            internal.isComponentReady = true
-        }
+        internal.delayElapsed = delayMS <= 0
+        if (!internal.delayElapsed)
+            minimumDelay.start()
+        internal.component = Qt.createComponent(root.homeUrl, Component.Asynchronous, root)
+        internal.component.statusChanged.connect(internal.loadIfReady)
+        internal.loadIfReady()
     }
 
     function loadItemArgs(){

@@ -29,7 +29,10 @@ RibbonTabBar {
             checkable: true
         }
         RibbonButton{
-            text:"Test Button 2"
+            id: customColors
+            text: qsTr("Custom colors")
+            checked: true
+            checkable: true
         }
     }
 
@@ -56,6 +59,7 @@ RibbonTabBar {
             basic_page.buttonLayout = getItem(3).buttonLayout
             basic_page.btnWithoutBgAndLabel = getItem(3).btnWithoutBgAndLabel
             basic_page.pushButtonLayout = getItem(4).pushButtonLayout
+            input_page.preloadReady = true
         }
 
         RibbonTabGroup{
@@ -118,16 +122,16 @@ RibbonTabBar {
                     RibbonSwitchButton{
                         id: btn_with_color_and_grabberText
                         text: "Button"
-                        grabberCheckedColor: "red"
+                        grabberCheckedColor: customColors.checked ? "red" : RibbonTheme.palette.switchFill
                     }
                     RibbonSwitchButton{
                         text: "Button"
                         textOnLeft: true
-                        grabberCheckedColor: "orange"
+                        grabberCheckedColor: customColors.checked ? "orange" : RibbonTheme.palette.switchFill
                         checked: true
                     }
                     RibbonSwitchButton{
-                        grabberCheckedColor: "blue"
+                        grabberCheckedColor: customColors.checked ? "blue" : RibbonTheme.palette.switchFill
                     }
                 }
                 ColumnLayout{
@@ -135,18 +139,18 @@ RibbonTabBar {
                     RibbonSwitchButton{
                         text: "Button"
                         showGrabberText: false
-                        grabberCheckedColor: "green"
+                        grabberCheckedColor: customColors.checked ? "green" : RibbonTheme.palette.switchFill
                     }
                     RibbonSwitchButton{
                         text: "Button"
                         showGrabberText: false
                         textOnLeft: true
-                        grabberCheckedColor: "indigo"
+                        grabberCheckedColor: customColors.checked ? "indigo" : RibbonTheme.palette.switchFill
                         checked: true
                     }
                     RibbonSwitchButton{
                         showGrabberText: false
-                        grabberCheckedColor: "yellow"
+                        grabberCheckedColor: customColors.checked ? "yellow" : RibbonTheme.palette.switchFill
                         checked: true
                     }
                 }
@@ -166,24 +170,28 @@ RibbonTabBar {
                     spacing: 10
                     RibbonCheckBox{
                         text: "CheckBox"
-                        iconFilledBgColor: "blue"
+                        iconFilledBgColor: customColors.checked ? "blue" : RibbonTheme.palette.checkFill
+                        iconColor: customColors.checked ? "white" : RibbonTheme.palette.onCheckFill
                         checked: true
                     }
                     RibbonCheckBox{
                         text: "CheckBox"
                         textOnLeft: true
-                        iconFilledBgColor: "red"
+                        iconFilledBgColor: customColors.checked ? "red" : RibbonTheme.palette.checkFill
+                        iconColor: customColors.checked ? "white" : RibbonTheme.palette.onCheckFill
                     }
                     RowLayout{
                         spacing: 30
                         RibbonCheckBox{
-                            iconFilledBgColor:"orange"
+                            iconFilledBgColor: customColors.checked ? "orange" : RibbonTheme.palette.checkFill
+                            iconColor: customColors.checked ? "white" : RibbonTheme.palette.onCheckFill
                             tipText: "CheckBox"
                             showTooltip: true
                             checked: true
                         }
                         RibbonCheckBox{
-                            iconFilledBgColor:"purple"
+                            iconFilledBgColor: customColors.checked ? "purple" : RibbonTheme.palette.checkFill
+                            iconColor: customColors.checked ? "white" : RibbonTheme.palette.onCheckFill
                         }
                     }
                 }
@@ -272,11 +280,13 @@ RibbonTabBar {
                 RibbonPushButton{
                     text: qsTr("No Menu")
                     iconSource: RibbonIcons.AttachText
+                    iconSourceFilled: RibbonIcons_Filled.AttachText
                 }
                 RibbonPushButton{
                     id: push_btn_with_menu
                     text: qsTr("Menu")
                     iconSource: RibbonIcons.MeetNow
+                    iconSourceFilled: RibbonIcons_Filled.MeetNow
                     Action{
                         text: "Test Item 1"
                     }
@@ -293,7 +303,8 @@ RibbonTabBar {
                 }
                 RibbonPushButton{
                     text: qsTr("Menu")
-                    iconSource: "qrc:/qt/qml/RibbonUIAPP/resources/imgs/search.png"
+                    iconSource: RibbonIcons.Search
+                    iconSourceFilled: RibbonIcons_Filled.Search
                     Action{
                         text: "Test Item 3"
                     }
@@ -326,6 +337,11 @@ RibbonTabBar {
     }
     RibbonTabPage{
         id: input_page
+        // Give the first visible page priority. Explicit navigation always wins,
+        // and after the first load the usual adjacent-page policy resumes.
+        property bool preloadReady: false
+        needActive: SwipeView.isCurrentItem || SwipeView.isPreviousItem
+                    || (preloadReady && SwipeView.isNextItem)
         title: QT_TRANSLATE_NOOP("RibbonTabBar", "Input")
         property var lineEditLayout
         property var lineEditWithIcon
@@ -336,7 +352,7 @@ RibbonTabBar {
         }
 
         RibbonTabGroup{
-            width: lineedit_layout.width + 30
+            width: lineedit_layout.width + 22
             text: qsTr("Line Edit")
             property alias lineEditLayout: lineedit_layout
             property alias lineEditWithIcon: lineedit_with_icon
@@ -369,7 +385,7 @@ RibbonTabBar {
             }
         }
         RibbonTabGroup{
-            width: textedit_layout.width + 30
+            width: textedit_layout.width + 22
             text: qsTr("Text Edit")
             RowLayout{
                 id: textedit_layout
@@ -403,7 +419,7 @@ RibbonTabBar {
             }
         }
         RibbonTabGroup{
-            width: combobox_layout.width + 30
+            width: combobox_layout.width + 22
             text: qsTr("Combo Box")
             RowLayout{
                 id: combobox_layout
@@ -500,6 +516,9 @@ RibbonTabBar {
     }
     RibbonTabPage{
         id: progress_page
+        // The adjacent page contains 22 progress controls. Skip speculative
+        // creation during a quick return to Basic, but keep the slide intact.
+        preloadDelay: 250
         title: QT_TRANSLATE_NOOP("RibbonTabBar", "Progress")
         property var progressbarSlider
         onContainerItemUpdated:{
@@ -550,29 +569,29 @@ RibbonTabBar {
                 ColumnLayout{
                     RibbonProgressBar{
                         barWidth: 100
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressBar{
                         barWidth: 100
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressBar{
                         barWidth: 100
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressBar{
                         barWidth: 100
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
                     }
                 }
                 ColumnLayout{
                     RibbonProgressBar{
                         barWidth: 100
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         showText: false
                     }
                     RibbonProgressBar{
@@ -621,33 +640,33 @@ RibbonTabBar {
                 RowLayout{
                     RibbonProgressRing{
                         barWidth: 30
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressRing{
                         barWidth: 30
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressRing{
                         barWidth: 30
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressRing{
                         barWidth: 30
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
                     }
                     RibbonProgressRing{
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         centerInTextLabel: true
                     }
                 }
                 ColumnLayout{
                     RibbonProgressRing{
                         barWidth: 30
-                        indeterminate: true
+                        indeterminate: progress_page.animationsActive && !tab_bar.folded
                         showText: false
                     }
                     RibbonProgressRing{
@@ -661,6 +680,7 @@ RibbonTabBar {
         }
     }
     RibbonTabPage{
+        id: indicator_page
         title: QT_TRANSLATE_NOOP("RibbonTabBar", "Indicator")
         RibbonTabGroup{
             text: qsTr("BusyRing")
@@ -670,10 +690,10 @@ RibbonTabBar {
                 anchors.centerIn: parent
                 height: parent.height
                 RibbonBusyRing{
-                    running: true
+                    running: indicator_page.animationsActive && !tab_bar.folded
                 }
                 RibbonBusyRing{
-                    running: true
+                    running: indicator_page.animationsActive && !tab_bar.folded
                     clockwise: false
                 }
             }
@@ -686,11 +706,11 @@ RibbonTabBar {
                 anchors.centerIn: parent
                 height: parent.height
                 RibbonBusyBar{
-                    running: true
+                    running: indicator_page.animationsActive && !tab_bar.folded
                     barWidth: 100
                 }
                 RibbonBusyBar{
-                    running: true
+                    running: indicator_page.animationsActive && !tab_bar.folded
                     reversed: true
                     barWidth: 100
                 }

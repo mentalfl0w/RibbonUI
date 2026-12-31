@@ -5,7 +5,9 @@ import RibbonUIAPP 1.1
 RibbonSplashScreen {
     id: root
     homeUrl: "qrc:/qt/qml/RibbonUIAPP/example.qml"
-    delayMS: 3000
+    homeArgs: ({ deferShowUntilIncubated: true })
+    delayMS: 0
+    releaseContentOnFinish: true
     contentArgs: {
         "implicitHeight": 250,
         "implicitWidth": 450,
@@ -15,19 +17,10 @@ RibbonSplashScreen {
 
     onContentArgsChanged: loadItemArgs()
 
-    Timer{
-        interval: 1000
-        triggeredOnStart: true
-        repeat: true
-        running: remainSeconds !== 0
-        property int remainSeconds: root.delayMS / 1000
-        onTriggered: {
-            remainSeconds -= 1
-            root.showLoadingLog(qsTr("Loading...Remain %1s...").arg(remainSeconds), {})
-        }
-    }
-
     Component.onCompleted: {
+        const accent = RibbonConfig.get("Theme", "Accent")
+        if (accent) RibbonTheme.applyAccent(String(accent))
+        RibbonTheme.borderFollowsAccent = String(RibbonConfig.get("Theme", "MatchBorder")) !== "false"
         RibbonUI.autoLoadLanguage = true
         RibbonUI.setTranslator(Localization)
     }

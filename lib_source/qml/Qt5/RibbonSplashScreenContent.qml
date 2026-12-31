@@ -16,22 +16,9 @@ Rectangle {
 
     signal onDestroyed()
 
-    color: {
-        if (Window.window.blurBehindWindow) {
-            if(RibbonTheme.modernStyle)
-                return "transparent"
-            else{
-                if(RibbonTheme.isDarkMode)
-                    return "#282828"
-                else
-                    return "#2C59B7"
-            }
-        }
-        if (RibbonTheme.isDarkMode) {
-            return '#2C2B29'
-        }
-        return '#FFFFFF'
-    }
+    color: !RibbonTheme.modernStyle ? RibbonTheme.palette.brand
+           : Window.window && Window.window.blurBehindWindow && (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+             ? "transparent" : (RibbonTheme.isDarkMode ? "#2C2B29" : "white")
     implicitHeight: Math.max(250, btn_layout.height + title_layout.height + log_text.height + btn_layout.anchors.topMargin * 2)
     implicitWidth: Math.max(450, title_layout.width + btn_layout.anchors.topMargin * 2)
     radius: Qt.platform.os === 'windows' ? RibbonUI.isWin11 ? 7 : 0 : 10
@@ -55,14 +42,14 @@ Rectangle {
             leftMargin: Qt.platform.os === 'osx' ? anchors.topMargin : undefined
         }
         RibbonButton{
-            textColor: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            textColor: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             showBg: false
             showHoveredBg: false
             iconSource: RibbonIcons.Subtract
             onClicked: Window.window.visibility = Window.Minimized
         }
         RibbonButton{
-            textColor: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            textColor: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             showBg: false
             showHoveredBg: false
             iconSource: RibbonIcons.Dismiss
@@ -95,7 +82,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
             font.pixelSize: 16
-            color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            color: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
             visible: text
             Behavior on color {
@@ -117,7 +104,7 @@ Rectangle {
             font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
             font.pixelSize: 50
             font.bold: true
-            color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            color: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
             visible: text
             Behavior on color {
@@ -133,7 +120,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
             font.pixelSize: 15
-            color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            color: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
             visible: text
             Behavior on color {
@@ -146,7 +133,7 @@ Rectangle {
         RibbonBusyBar{
             Layout.topMargin: btn_layout.anchors.topMargin - title_layout.spacing
             running: true
-            color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+            color: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             barWidth: control.width - btn_layout.anchors.topMargin * 4
         }
     }
@@ -162,7 +149,7 @@ Rectangle {
         text: qsTranslate("RibbonSplashScreen", control.logText)
         font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
         font.pixelSize: 10
-        color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "white" : "black" : "white"
+        color: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
         renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
         visible: text
         Behavior on color {
