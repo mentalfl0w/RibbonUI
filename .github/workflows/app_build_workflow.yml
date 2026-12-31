@@ -34,6 +34,8 @@ env:
   QT_MODULES: qt5compat qtshadertools qtimageformats
   OS_MAC: macos-latest
   QT_ARCH_MAC: clang_64
+  # Qt 6.11+ splits the Windows SDK index by compiler. aqt 3.3.0 uses the old path.
+  AQT_WINDOWS_QT6: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
   QT_ARCH_WIN_MINGW: win64_mingw
   QT_ARCH_WIN_MSVC: win64_msvc2022_64
   QT_ARCH_LINUX: linux_gcc_64
@@ -298,7 +300,8 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          aqtversion: '==3.3.0'
+          aqtsource: ${{ env.AQT_WINDOWS_QT6 }}
+          py7zrversion: '==1.1.5'
           version: ${{ env.QT_VERSION }}
           arch: ${{ env.QT_ARCH_WIN_MINGW }}
           modules: ${{ env.QT_MODULES }}
@@ -361,7 +364,8 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          aqtversion: '==3.3.0'
+          aqtsource: ${{ env.AQT_WINDOWS_QT6 }}
+          py7zrversion: '==1.1.5'
           version: ${{ env.QT_VERSION }}
           arch: ${{ env.QT_ARCH_WIN_MINGW }}
           modules: ${{ env.QT_MODULES }}
@@ -424,7 +428,8 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          aqtversion: '==3.3.0'
+          aqtsource: ${{ env.AQT_WINDOWS_QT6 }}
+          py7zrversion: '==1.1.5'
           version: ${{ env.QT_VERSION }}
           arch: ${{ env.QT_ARCH_WIN_MSVC }}
           modules: ${{ env.QT_MODULES }}
@@ -487,7 +492,8 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
-          aqtversion: '==3.3.0'
+          aqtsource: ${{ env.AQT_WINDOWS_QT6 }}
+          py7zrversion: '==1.1.5'
           version: ${{ env.QT_VERSION }}
           arch: ${{ env.QT_ARCH_WIN_MSVC }}
           modules: ${{ env.QT_MODULES }}
