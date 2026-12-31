@@ -24,7 +24,7 @@ DelegateChoice {
         property var currentRowData: delegate_item.view.rowsData[delegate_item.hasHeader && !delegate_item.isHeader ? row - 1 : row] ? delegate_item.view.rowsData[delegate_item.hasHeader && !delegate_item.isHeader ? row - 1 : row] : undefined
         property bool readOnly: !(view && !isRowIndex && !needConvert && !isHeader ? typeof view.columnsReadability === "boolean" ? view.columnsReadability : view.columnsReadability[view.showRowIndex ? column -1 : column] : false)
 
-        border.color: isCurrentCell && !isHeader && !isRowIndex ? "#3A714A" : RibbonTheme.isDarkMode ? "#565656" : "#D4D4D4"
+        border.color: isCurrentCell && !isHeader && !isRowIndex ? RibbonTheme.palette.tableFocus : RibbonTheme.isDarkMode ? "#565656" : "#D4D4D4"
         border.width: isCurrentCell && !isHeader && !isRowIndex ? 2 : !isRowIndex && !isHeader ? 0.5 : 0
 
         Rectangle{
@@ -103,7 +103,7 @@ DelegateChoice {
             }
         }
         RibbonToolTip{
-            text: delegate_item.needConvert ? "" : model.display
+            text: delegate_item.needConvert || model.display == null ? "" : model.display
             visible: hover.hovered && !delegate_item.needConvert &&
                      !delegate_item.isHeader && delegate_item.showToolTip &&
                      delegate_item.needToolTip
@@ -162,7 +162,7 @@ DelegateChoice {
                 }
                 RibbonText{
                     id: edit
-                    text: model ? model.display : ""
+                    text: model && model.display != null ? model.display : ""
                     width: flick.width
                     font.pixelSize: 13
                     horizontalAlignment: RibbonText.AlignHCenter

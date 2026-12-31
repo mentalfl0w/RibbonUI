@@ -6,8 +6,8 @@ import RibbonUI 1.1
 TableView {
     id: control
 
-    property var modelColumns: model.columns
-    property var modelRows: model.rows
+    property var modelColumns: model ? model.columns : []
+    property var modelRows: model && model.rowCount ? model.rows : []
     property var columnsData: []
     property var columnsReadability: []
     property var rowsData: []
@@ -31,134 +31,141 @@ TableView {
     signal editNeedFinished(row:int, column:int, display:string)
     signal editingFinished()
 
-    model: TableModel{
-        id: table_model
-    }
-
-    delegate: DelegateChooser {
-        id: chooser
-    }
+    model: internal.chooser ? internal.chooser.tableModel : null
+    delegate: internal.chooser
 
     ScrollBar.horizontal: RibbonScrollBar{}
-
     ScrollBar.vertical: RibbonScrollBar{}
 
-    onColumnsDataChanged: {
-        modelColumns.length = 0
-        if(columnsData.length){
-            if(showRowIndex){
-                let item = column_item.createObject(model, {display: 'rowIndex'})
-                modelColumns.push(item)
-            }
-            for(var i = 0; i < columnsData.length; i++){
-                let item = column_item.createObject(model, {display: columnsData[i]})
-                modelColumns.push(item)
-            }
+    Component.onCompleted: {
+        internal.ready = true
+        internal.rebuild()
+    }
+    onColumnsDataChanged: internal.rebuild()
+    onShowRowIndexChanged: internal.rebuild()
+    onShowHeaderChanged: internal.rebuild()
+    onRowsDataChanged: internal.refresh()
+
+    Component {
+        id: chooserItem
+        DelegateChooser {
+            property TableModel tableModel
+            property bool hasHeader
         }
     }
 
-    onRowsDataChanged: {
-        if(rowsData.length){
-            delegate.choices.length = 0
-            model.clear()
-            internal.createDelegateChoice()
-            internal.initialData()
-            internal.loadRowData()
+    Component { id: modelItem; TableModel {} }
+    Component { id: columnItem; TableModelColumn {} }
+
+    Component {
+        id: choiceItem
+        RibbonDelegateChoice {
+            readonly property int dataColumn: column - (control.showRowIndex ? 1 : 0)
+            itemWidth: dataColumn < 0 ? control.rowIndexWidth : control.columnsWidth[dataColumn] || control.cellWidth
+            itemHeight: dataColumn < 0 ? control.rowIndexHeight : control.rowsHeight[dataColumn] || control.cellHeight
+            onItemWidthChanged: Qt.callLater(control.forceLayout)
+            onItemHeightChanged: Qt.callLater(control.forceLayout)
         }
     }
 
-    Component{
-        id: column_item
-        TableModelColumn{
-        }
-    }
-
-    QtObject{
+    QtObject {
         id: internal
-        function initialData(){
-            let header_row = {}
-            if(showRowIndex)
-                header_row['rowIndex'] = "\\"
-            if(columnsData.length){
-                for(var i = 0; i < columnsData.length; i++){
-                    if(showHeader){
-                        header_row[columnsData[i]] = columnsData[i]
-                    }
-                }
-            }
-            if(showHeader)
-                model.setRow(0,header_row)
+        property bool ready: false
+        property var chooser: null
+
+        function resetSelection() {
+            control.modelCurrentColumn = -1
+            control.modelCurrentRow = -1
         }
 
-        function loadRowData(){
-            if(rowsData.length){
-                for(let i = 0; i < rowsData.length; i++){
-                    let row = {}
-                    for(let key in rowsData[i]){
-                        if(Object.prototype.toString.call(rowsData[i][key]) === '[object Object]'){
-                            row[key] = "RibbonTableView: Need convert to $" + key
-                        }
-                        else
-                            row[key] = rowsData[i][key]
-                    }
-                    if(showRowIndex)
-                        row['rowIndex'] = i
-                    model.appendRow(row)
+        function rebuild() {
+            if (!ready)
+                return
+
+            const keys = control.columnsData ? control.columnsData.slice() : []
+            if (keys.length && control.showRowIndex)
+                keys.unshift("rowIndex")
+
+            const previous = chooser
+            if (previous && previous.hasHeader === control.showHeader &&
+                    keys.length === control.modelColumns.length &&
+                    keys.every(function(key, i) { return key === control.modelColumns[i].display }))
+                return
+
+            // TableModel fixes its column metadata at construction. Give each schema
+            // a single owner so its model, columns and choices are released together.
+            let next = null
+            if (keys.length) {
+                next = chooserItem.createObject(control, {hasHeader: control.showHeader})
+                const columns = []
+                for (let i = 0; i < keys.length; ++i) {
+                    columns.push(columnItem.createObject(next, {display: keys[i]}))
+                    next.choices.push(choiceItem.createObject(next, {column: i}))
                 }
+                next.tableModel = modelItem.createObject(next, {columns: columns})
             }
+            chooser = next
+            if (previous)
+                previous.destroy()
+            resetSelection()
+            refresh()
         }
 
-        function createDelegateChoice(){
-            for(let i = 0; i < columnsData.length + (showRowIndex ? 1 : 0); i++){
-                let component = Qt.createComponent("RibbonDelegateChoice.qml", Component.PreferSynchronous, delegate)
-                if(component.status === Component.Ready){
-                    console.debug("RibbonTableView:", "Component", component, "is now ready.")
-                    let itemWidth = !columnsWidth[i] ? cellWidth :columnsWidth[i]
-                    let itemHeight = !rowsHeight[i] ? cellHeight :rowsHeight[i]
-                    if(showRowIndex){
-                        if(i === 0){
-                            itemWidth = rowIndexWidth
-                            itemHeight = rowIndexHeight
-                        }
-                        else{
-                            itemWidth = !columnsWidth[i - 1] ? cellWidth :columnsWidth[i - 1]
-                            itemHeight = !rowsHeight[i - 1] ? cellHeight :rowsHeight[i - 1]
-                        }
-                    }
-
-                    let item = component.createObject(delegate, {column: i,
-                                                          itemWidth: itemWidth,
-                                                          itemHeight: itemHeight
-                                                      })
-                    chooser.choices.push(item)
-                }
-                else{
-                    console.error("RibbonTableView: Error loading Window Component:", component.errorString())
-                }
+        function normalizeRow(data, index) {
+            const columns = control.columnsData
+            const row = {}
+            for (let key in data) {
+                const value = data[key]
+                row[key] = typeof value === "object" && Object.prototype.toString.call(value) === "[object Object]"
+                         ? "RibbonTableView: Need convert to $" + key : value
             }
+            // A new schema may arrive before its matching rows.
+            for (let i = 0; i < columns.length; ++i) {
+                const key = columns[i]
+                if (row[key] === undefined)
+                    row[key] = ""
+            }
+            if (control.showRowIndex)
+                row.rowIndex = index
+            return row
+        }
+
+        function refresh() {
+            if (!chooser)
+                return
+            const rows = []
+            if (control.showHeader) {
+                const header = {}
+                for (let i = 0; i < control.columnsData.length; ++i) {
+                    const key = control.columnsData[i]
+                    header[key] = key
+                }
+                if (control.showRowIndex)
+                    header.rowIndex = "\\"
+                rows.push(header)
+            }
+            const data = control.rowsData || []
+            for (let i = 0; i < data.length; ++i)
+                rows.push(normalizeRow(data[i], i))
+            // One assignment lets TableModel skip identical rows and coalesce resets.
+            chooser.tableModel.rows = rows
+            if (!data.length || control.modelCurrentRow >= rows.length)
+                resetSelection()
         }
     }
 
-    function clear(){ // You must use this to clear data rather than use model's clear(), otherwise the header will disappear
-        model.clear()
-        rowsData.length = 0
-        modelCurrentColumn = -1
-        modelCurrentRow = -1
-        internal.initialData()
+    function clear() {
+        if (rowsData)
+            rowsData.length = 0
+        rowsDataChanged()
     }
 
-    function appendRow(row){
+    function appendRow(row) {
+        if (!rowsData)
+            rowsData = []
+        const index = rowsData.length
         rowsData.push(row)
-        let _row = {}
-        for(let key in row){
-            if(Object.prototype.toString.call(row[key]) === '[object Object]'){
-                _row[key] = "RibbonTableView: Need convert to $" + key
-            }
-            else
-                _row[key] = row[key]
-        }
-        if(showRowIndex)
-            _row['rowIndex'] = model.rows.length - 1
-        model.appendRow(_row)
+        if (model)
+            model.appendRow(internal.normalizeRow(row, index))
     }
 }
