@@ -135,7 +135,7 @@ for version in before after; do
     out="$PWD/build/visual-$version"
     cmake -S tests/visualchecks -B "$out" -DRIBBONUI_IMPORT_ROOT="$root"
     cmake --build "$out"
-    scene="$PWD/tests/visualchecks"
+    scene="$PWD/tests/visualchecks/tst_scene.qml"
     (cd "$out" && ./ribbon_visualchecks -input "$scene" -import "$root")
 done
 cmp build/visual-{before,after}/light.png
