@@ -1,7 +1,6 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Shapes
 import Qt5Compat.GraphicalEffects
+import RibbonUI
 
 Item {
     id: control
@@ -17,72 +16,52 @@ Item {
     property int bottomPadding: 0
     property real borderWidth: 0
     property string borderColor: "transparent"
+    // For icons and other inset content, ordinary rectangular clipping is enough.
+    property bool clipToRadius: true
     default property alias contentItem: container.data
 
-    Shape {
-        id: shape
+    RibbonSurface {
         anchors.fill: parent
-        layer.enabled: true
-        layer.samples: 4 // Workaround for Qt 6.5 and below, for Qt 6.6, just set "preferredRendererType" to "Shape.CurveRenderer"
-        ShapePath {
-            capStyle: ShapePath.RoundCap
-            strokeWidth: 0
-            strokeColor: "transparent"
-            fillColor: control.color
-            joinStyle: ShapePath.RoundJoin
-            startX: control.topLeftRadius; startY: 0
-            PathLine { x: shape.width - control.topRightRadius; y: 0 }
-            PathArc { x: shape.width; y: control.topRightRadius; radiusX: control.topRightRadius; radiusY: radiusX }
-            PathLine { x: shape.width; y: shape.height - control.bottomRightRadius }
-            PathArc { x: shape.width - control.bottomRightRadius; y: shape.height; radiusX: control.bottomRightRadius; radiusY: radiusX }
-            PathLine { x: control.bottomLeftRadius; y: shape.height }
-            PathArc { x: 0; y: shape.height - control.bottomLeftRadius; radiusX: control.bottomLeftRadius; radiusY: radiusX }
-            PathLine { x: 0; y: control.topLeftRadius }
-            PathArc { x: control.topLeftRadius; y: 0; radiusX: control.topLeftRadius; radiusY: radiusX }
-        }
+        color: control.color
+        borderWidth: control.borderWidth
+        borderColor: control.borderColor
+        topLeftRadius: control.topLeftRadius
+        topRightRadius: control.topRightRadius
+        bottomLeftRadius: control.bottomLeftRadius
+        bottomRightRadius: control.bottomRightRadius
     }
 
-    Shape {
-        id: border
-        width: shape.width
-        height: shape.height
-        anchors.centerIn: parent
-        layer.enabled: true
-        layer.samples: 4
-        ShapePath {
-            capStyle: ShapePath.RoundCap
-            strokeWidth: control.borderWidth * 2
-            strokeColor: control.borderColor
-            fillColor: "transparent"
-            joinStyle: ShapePath.RoundJoin
-            startX: control.topLeftRadius; startY: 0
-            PathLine { x: border.width - control.topRightRadius; y: 0 }
-            PathArc { x: border.width; y: control.topRightRadius; radiusX: control.topRightRadius; radiusY: radiusX }
-            PathLine { x: border.width; y: border.height - control.bottomRightRadius }
-            PathArc { x: border.width - control.bottomRightRadius; y: border.height; radiusX: control.bottomRightRadius; radiusY: radiusX }
-            PathLine { x: control.bottomLeftRadius; y: border.height }
-            PathArc { x: 0; y: border.height - control.bottomLeftRadius; radiusX: control.bottomLeftRadius; radiusY: radiusX }
-            PathLine { x: 0; y: control.topLeftRadius }
-            PathArc { x: control.topLeftRadius; y: 0; radiusX: control.topLeftRadius; radiusY: radiusX }
-        }
-    }
-
-    Item{
-        id: container
-        anchors{
-            fill: parent
-            topMargin: control.topPadding
-            bottomMargin: control.bottomPadding
-            leftMargin: control.leftPadding
-            rightMargin: control.rightPadding
-        }
-        clip: true
-        layer.enabled: true
+    Item {
+        id: clipper
+        anchors.fill: parent
+        // Padding changes the content rect, not the outline of its mask.
+        layer.enabled: control.clipToRadius && container.children.length > 0
+                       && GraphicsInfo.api !== GraphicsInfo.Software
+                       && (control.topLeftRadius > 0 || control.topRightRadius > 0
+                           || control.bottomLeftRadius > 0 || control.bottomRightRadius > 0)
         layer.effect: OpacityMask {
-            implicitHeight: container.height
-            implicitWidth: container.width
-            maskSource: shape
-            invert: control.color.a === 0
+            maskSource: RibbonSurface {
+                width: clipper.width
+                height: clipper.height
+                // Content opacity must be independent of the background fill.
+                color: "white"
+                topLeftRadius: control.topLeftRadius
+                topRightRadius: control.topRightRadius
+                bottomLeftRadius: control.bottomLeftRadius
+                bottomRightRadius: control.bottomRightRadius
+            }
+        }
+
+        Item {
+            id: container
+            anchors {
+                fill: parent
+                topMargin: control.topPadding
+                bottomMargin: control.bottomPadding
+                leftMargin: control.leftPadding
+                rightMargin: control.rightPadding
+            }
+            clip: true
         }
     }
 }
