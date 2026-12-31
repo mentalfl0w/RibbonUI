@@ -164,8 +164,13 @@ endif()
 # Set target compile definitions
 target_compile_definitions(${PROJECT_NAME}
     PRIVATE $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
-    RIBBONUI_LIBRARY
 )
+if(RIBBONUI_BUILD_STATIC_LIB)
+    # Consumers must import the static QML plugin and avoid DLL import attributes.
+    target_compile_definitions(${PROJECT_NAME} PUBLIC RIBBONUI_BUILD_STATIC_LIB)
+else()
+    target_compile_definitions(${PROJECT_NAME} PRIVATE RIBBONUI_LIBRARY)
+endif()
 
 # Link required libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
