@@ -9,12 +9,19 @@ TabButton {
     property bool folded: false
     property int index
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property string underlineUncheckedColor: isDarkMode ? "#666666" : RibbonTheme.modernStyle ? "#A2A2A2" : "#D1D1D1"
-    property string underlineCheckedColor: isDarkMode ? "#8AAAEB" : "#2E4C93"
-    property string fontColor: highlight ? isDarkMode ? "white" : "#355795" : isDarkMode ? "white" : "black"
+    property string underlineCheckedColor: control.ribbonColors.accent
+    property string fontColor: !enabled ? ribbonColors.disabled
+                                       : highlight ? ribbonColors.tabHighlight : ribbonColors.ink
     property bool highlight: false
 
-    background: Item{}
+    background: Rectangle {
+        color: "transparent"
+        border.color: control.ribbonColors.accent
+        border.width: control.visualFocus ? 1 : 0
+        radius: RibbonTheme.metrics.fieldRadius
+    }
     contentItem: Item{
         implicitHeight:btn_text.contentHeight + 8
         implicitWidth: btn_text.contentWidth
@@ -44,9 +51,12 @@ TabButton {
         Rectangle{
             id: btn_underline
             height: 2
-            width: control.hovered && control.checked && !folded ? btn_text.contentWidth + 15 : btn_text.contentWidth
+            width: Math.min(control.width, btn_text.contentWidth
+                            + (control.hovered && control.checked && !control.folded ? 15 : 0))
             color: {
 
+                if (!control.enabled)
+                    return "transparent"
                 if (control.hovered && (!control.checked || folded))
                     return underlineUncheckedColor
                 if (control.checked && !folded)

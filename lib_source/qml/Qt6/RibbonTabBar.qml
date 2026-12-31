@@ -19,12 +19,17 @@ Item{
     property alias rightToolBar: tool_bar.data
     property bool modernStyle: RibbonTheme.modernStyle
     property bool isDarkMode: RibbonTheme.isDarkMode
-    property string bgColor: isDarkMode ? "#2D2D2D" : "#F4F5F3"
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
+    property string bgColor: root.ribbonColors.ribbon
     property real bgOpacity: blurEnabled ? 0.8 : 1
     property string borderColor: isDarkMode ? "black" : "#CCCCCC"
     property bool showSettingsBtn: true
     property alias count: bar.count
-    property bool blurEnabled: typeof Window.window.viewItems !== "undefined"
+    // Embedded Quick views may have a plain QQuickWindow as host.
+    readonly property var _hostWindow: Window.window
+    readonly property Item _viewItems: _hostWindow && "viewItems" in _hostWindow
+                                       ? _hostWindow.viewItems || null : null
+    property bool blurEnabled: _viewItems !== null
     property real modernMargin: modernStyle && ! folded ? 10 : 0
 
     signal settingsBtnClicked()
@@ -32,6 +37,7 @@ Item{
     Component {
         id: ribbonTabButton
         RibbonTabButton{
+            isDarkMode: root.isDarkMode
             height: bar.contentHeight
         }
     }
@@ -51,6 +57,16 @@ Item{
         }
     }
 
+    // Draw the shadow from the outline, without capturing the live toolbar.
+    RectangularGlow {
+        anchors.fill: bg
+        visible: root.modernStyle && !root.folded && bg.height > 0
+        glowRadius: 7
+        cornerRadius: blur.radius
+        color: root.isDarkMode ? "white" : "black"
+        opacity: 0.2
+    }
+
     Item {
         id:bg
         anchors
@@ -68,14 +84,18 @@ Item{
 
         RibbonBlur{
             id: blur
+            enableEffect: root.blurEnabled && !!target
+                          && targetRect.x < target.width && targetRect.x + targetRect.width > 0
+                          && targetRect.y < target.height && targetRect.y + targetRect.height > 0
+            clipToRadius: effectActive
             anchors.fill: parent
             maskColor: bgColor
             maskOpacity: bgOpacity
             useSolidBg: true
-            radius: modernStyle ? 10 :0
+            radius: modernStyle ? RibbonTheme.metrics.panelRadius : 0
             clip: true
-            target: Window.window.viewItems ? Window.window.viewItems : null
-            targetRect: Window.window.viewItems ? mapToItem(Window.window.viewItems, blur.x, blur.y, width, height) : Qt.rect(0,0,0,0)
+            target: root.blurEnabled ? root._viewItems : null
+            targetRect: mappedTargetRect()
             Behavior on maskColor {
                 ColorAnimation {
                     duration: 60
@@ -85,16 +105,10 @@ Item{
         }
     }
 
-    RibbonShadow {
-        id: effect
-        enabled: modernStyle
-        visible: modernStyle
-        source: bg
-        anchors.fill: bg
-    }
-
     Flickable{
         id: bar_view
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
         anchors{
             top:top_border.bottom
             left: parent.left
@@ -110,7 +124,8 @@ Item{
             spacing: 0
             RibbonTabButton{
                 id: setting_btn
-                height: bar.contentHeight
+                isDarkMode: root.isDarkMode
+                Layout.preferredHeight: bar.contentHeight
                 checkable: false
                 Layout.alignment: Qt.AlignHCenter
                 Layout.leftMargin: 5
@@ -133,7 +148,7 @@ Item{
         id: tool_bar
         z:2
         spacing: 10
-        width: 200
+        width: implicitWidth
         height: bar.contentHeight
         layoutDirection: Qt.RightToLeft
         anchors{
@@ -143,6 +158,35 @@ Item{
         }
     }
 
+    // Reserve the control's own strip so the last group remains scrollable and clickable.
+    RibbonButton{
+        id: foldButton
+        z: 2
+        visible: !root.folded
+        width: 24
+        height: 22
+        anchors{
+            right: parent.right
+            bottom: stack.bottom
+            rightMargin: root.modernMargin + 2
+            bottomMargin: root.modernMargin + 4
+        }
+        iconSource: RibbonIcons.ChevronDown
+        Behavior on rotation {
+            NumberAnimation{
+                duration: 100
+                easing.type: Easing.OutSine
+            }
+        }
+        rotation: root.folded ? 0 : 180
+        onClicked: root.folded = !root.folded
+        showBg: false
+        showHoveredBg: false
+        isDarkMode: root.isDarkMode
+        tipText: folded ? qsTr("Show") : qsTr("Hide")
+        textColor: root.ribbonColors.ink
+    }
+
     SwipeView {
         id: stack
         z:0
@@ -150,6 +194,7 @@ Item{
             top: bar_view.bottom
             left: parent.left
             right:parent.right
+            rightMargin: foldButton.width + 4
         }
         interactive: false
         clip: true
@@ -187,29 +232,11 @@ Item{
             highlightRangeMode: ListView.StrictlyEnforceRange
             preferredHighlightBegin: 0
             preferredHighlightEnd: 0
+            // The ListView's empty highlight otherwise animates its width for
+            // seconds during startup. Keep the actual page movement unchanged.
+            highlightResizeDuration: 0
             highlightMoveDuration: 250
             maximumFlickVelocity: 4 * (stack.orientation === Qt.Horizontal ? width : height)
-            RibbonButton{
-                anchors{
-                    right: parent.right
-                    bottom: parent.bottom
-                    rightMargin: 5
-                    bottomMargin: 5
-                }
-                iconSource: RibbonIcons.ChevronDown
-                Behavior on rotation {
-                    NumberAnimation{
-                        duration: 100
-                        easing.type: Easing.OutSine
-                    }
-                }
-                rotation: folded ? 0 : 180
-                onClicked: folded = !folded
-                showBg: false
-                showHoveredBg: false
-                tipText: folded ? qsTr("Show") : qsTr("Hide")
-                textColor: isDarkMode ? "white" : "black"
-            }
         }
 
         Behavior on height {
@@ -242,7 +269,8 @@ Item{
     Rectangle {
         id: bottom_border
         anchors.top: stack.bottom
-        anchors.topMargin: modernStyle && Window.window.messageBar && Window.window.messageBar.folded ? Window.window.messageBar.currentMessageHeight : 0
+        anchors.topMargin: root.modernStyle && root._hostWindow && root._hostWindow.messageBar
+                           && root._hostWindow.messageBar.folded ? root._hostWindow.messageBar.currentMessageHeight : 0
         width: parent.width
         height: 1
         color: modernStyle ? "transparent" : bgColor
@@ -286,7 +314,10 @@ Item{
         onTriggered: folded = false
     }
 
-    Component.onCompleted: Window.window.tabBar = root
+    Component.onCompleted: {
+        if (_hostWindow && "tabBar" in _hostWindow)
+            _hostWindow.tabBar = root
+    }
 
     //onModern_styleChanged: refresh()
 

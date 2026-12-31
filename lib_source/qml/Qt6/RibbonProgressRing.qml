@@ -16,12 +16,8 @@ RibbonProgressBar {
         property real radius: control.barWidth/2-control.ringWidth/2
     }
 
-    Connections{
-        target: RibbonTheme
-        function onIsDarkModeChanged(){
-            canvas.requestPaint()
-        }
-    }
+    onIndicatorColorChanged: canvas.requestPaint()
+    onRingWidthChanged: canvas.requestPaint()
 
     bar.background: Rectangle {
         implicitWidth: barWidth
@@ -44,8 +40,8 @@ RibbonProgressBar {
         implicitWidth: barWidth
         antialiasing: true
         renderTarget: Canvas.Image
-        property real startAngle: 0
-        property real sweepAngle: 0
+        property real startAngle
+        property real sweepAngle
         SequentialAnimation on startAngle {
             loops: Animation.Infinite
             running: control.visible && control.indeterminate
@@ -64,7 +60,8 @@ RibbonProgressBar {
         onPaint: {
             var ctx = canvas.getContext("2d")
             ctx.clearRect(0, 0, canvas.width, canvas.height)
-            ctx.save()
+            if (control.ringWidth <= 0 || private_property.radius <= 0)
+                return
             ctx.lineWidth = control.ringWidth
             ctx.strokeStyle = control.indicatorColor
             ctx.lineCap = "round"

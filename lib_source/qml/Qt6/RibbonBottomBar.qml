@@ -13,9 +13,18 @@ Item {
     default property alias content: left.data
     property bool modernStyle: RibbonTheme.modernStyle
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
+    property color bgColor: modernStyle ? isDarkMode ? "#141414" : "#F5F5F5"
+                                       : isDarkMode ? "#3D3D3D" : "#D9D9D9"
+    property color borderColor: modernStyle ? isDarkMode ? "#3B3A39" : "white"
+                                           : isDarkMode ? "#282828" : "#A1A2A2"
     property bool showVersion: true
     property real bgOpacity: blurEnabled ? 0.8 : 1
-    property bool blurEnabled: typeof Window.window.viewItems !== "undefined"
+    // Embedded Quick views may have a plain QQuickWindow as host.
+    readonly property var _hostWindow: Window.window
+    readonly property Item _viewItems: _hostWindow && "viewItems" in _hostWindow
+                                       ? _hostWindow.viewItems || null : null
+    property bool blurEnabled: _viewItems !== null
 
     anchors{
         left: parent.left
@@ -25,16 +34,19 @@ Item {
 
     RibbonBlur{
         id: blur
+        enableEffect: root.blurEnabled && !!target
+                          && targetRect.x < target.width && targetRect.x + targetRect.width > 0
+                          && targetRect.y < target.height && targetRect.y + targetRect.height > 0
+        clipToRadius: effectActive
         anchors.fill: parent
-        maskColor: modernStyle ? isDarkMode ? "#141414" : "#F5F5F5" : isDarkMode ? "#3D3D3D" : "#D9D9D9"
+        maskColor: root.bgColor
         maskOpacity: bgOpacity
         useSolidBg: true
         clip: true
-        target: Window.window.viewItems ?  Window.window.viewItems : null
-        targetRect:  Window.window.viewItems ?
-                         Qt.rect(x, Window.window.viewItems.y + Window.window.viewItems.height, width, height) :
-                         Qt.rect(0,0,0,0)
-        bottomLeftRadius: Qt.platform.os === 'windows' ? RibbonUI.isWin11 ? 7 : 0 : 10
+        target: root.blurEnabled ? root._viewItems : null
+        targetRect: mappedTargetRect()
+        bottomLeftRadius: root.modernStyle && root._hostWindow && root._hostWindow.visibility === Window.Windowed
+                          ? (Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10) : 0
         bottomRightRadius: bottomLeftRadius
         Behavior on maskColor {
             ColorAnimation {
@@ -46,19 +58,19 @@ Item {
 
     Rectangle{
         visible: !modernStyle
-        color: "#3D3D3D"
+        color: root.bgColor
         anchors.fill: parent
         opacity: bgOpacity
         gradient: Gradient {
-            GradientStop { position: 0.0; color: isDarkMode ? "#474949" : "#E4E3E4" }
-            GradientStop { position: 0.5; color: isDarkMode ? "#434444" : "#DFDEDE" }
-            GradientStop { position: 1.0; color: isDarkMode ? "#3D3D3D" : "#D9D9D9" }
+            GradientStop { position: 0.0; color: root.isDarkMode ? "#474949" : "#E4E3E4" }
+            GradientStop { position: 0.5; color: root.isDarkMode ? "#434444" : "#DFDEDE" }
+            GradientStop { position: 1.0; color: root.bgColor }
         }
     }
 
     RibbonRectangle{
         visible: modernStyle
-        color: isDarkMode ? "#141414" : "#F5F5F5"
+        color: root.bgColor
         opacity: bgOpacity
         anchors.fill: parent
         bottomLeftRadius: blur.bottomLeftRadius
@@ -71,7 +83,7 @@ Item {
             left: parent.left
             right: parent.right
         }
-        color: isDarkMode ? modernStyle ? "#3B3A39":"#282828" : modernStyle ? "white":"#A1A2A2"
+        color: root.borderColor
         height: 1
     }
 
@@ -108,5 +120,8 @@ Item {
         }
     }
 
-    Component.onCompleted: Window.window.bottomBar = root
+    Component.onCompleted: {
+        if (_hostWindow && "bottomBar" in _hostWindow)
+            _hostWindow.bottomBar = root
+    }
 }

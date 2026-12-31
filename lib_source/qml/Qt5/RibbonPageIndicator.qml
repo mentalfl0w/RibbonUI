@@ -29,15 +29,18 @@ PageIndicator {
                                                  pagination_text.contentHeight + padding * 3 / 4, paginationHeight) : paginationWidth
         implicitHeight: showPagination ? previous_btn.height : paginationHeight
 
-        radius: showPagination ? modernStyle ? Math.min(width, height) * 0.22 : Math.min(width, height) * 0.15 : Math.min(width, height) / 2
+        readonly property bool selected: (modelData ? modelData : index) === control.currentIndex
+        radius: showPagination ? Math.min(width, height) * (modernStyle ? 0.22 : 0.15)
+                               : Math.min(width, height) / 2
         color: {
-            if(!mouse.containsMouse)
+            if (!mouse.containsMouse)
                 return RibbonTheme.isDarkMode ? "#2F2F2F" : "white"
-            let alpha = (mouse.containsPress ? 0.55 : mouse.containsMouse ? 0.75 : (modelData ? modelData : index) === control.currentIndex ? 0.95 : 0.45) - (showPagination ? 0.65 : 0)
-            return RibbonTheme.isDarkMode ? Qt.rgba(255,255,255,alpha) : Qt.rgba(0,0,0,alpha)
+            const alpha = showPagination ? (mouse.containsPress ? 0 : 0.10)
+                                         : (mouse.containsPress ? 0.55 : 0.75)
+            return RibbonTheme.isDarkMode ? Qt.rgba(1,1,1,alpha) : Qt.rgba(0,0,0,alpha)
         }
-        border.width: (modelData ? modelData : index) === control.currentIndex ? 2 : 1
-        border.color: RibbonTheme.isDarkMode ? "#5C5D5D" : "#B5B4B5"
+        border.width: selected ? 2 : 1
+        border.color: selected ? RibbonTheme.palette.pageOutline : RibbonTheme.palette.classicBorder
 
         scale: {
             if(showPagination)

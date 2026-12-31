@@ -12,7 +12,7 @@ BusyIndicator {
                              implicitContentHeight + topPadding + bottomPadding)
 
     padding: 2
-    property color color: RibbonTheme.isDarkMode ? "white" : "black"
+    property color color: RibbonTheme.palette.ink
     property real barWidth: 200
     property real barHeight: 4
     property real indicatorWidth: 4
@@ -52,7 +52,7 @@ BusyIndicator {
                 opacity: 0.5
                 SequentialAnimation {
                     loops: Animation.Infinite
-                    running: control.running
+                    running: control.running && control.visible
 
                     PropertyAnimation {
                         target: repeater.itemAt(index)

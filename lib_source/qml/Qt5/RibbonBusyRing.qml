@@ -20,9 +20,11 @@ BusyIndicator {
     property bool clockwise: true
     property bool reverseColor: false
 
+    // Restart the animations without overwriting a caller's binding to running.
+    property bool restarting: false
     onAnimationDurationChanged: {
-        running = !running
-        Qt.callLater(()=>running = !running) // Fix Qt 5 animation duration doesn't change
+        restarting = true
+        Qt.callLater(function() { control.restarting = false })
     }
 
     QtObject{
@@ -38,7 +40,7 @@ BusyIndicator {
         property real dynamic_index: 0
 
         PropertyAnimation on dynamic_index {
-            running: control.running && !RibbonTheme.modernStyle
+            running: control.running && control.visible && !control.restarting && !RibbonTheme.modernStyle
             from: clockwise ? lineNumber : 0
             to: clockwise ? 0 : lineNumber
             loops: Animation.Infinite
@@ -66,7 +68,7 @@ BusyIndicator {
                 opacity: RibbonTheme.modernStyle ? 0 : 0.5
                 SequentialAnimation {
                     loops: Animation.Infinite
-                    running: control.running && RibbonTheme.modernStyle
+                    running: control.running && control.visible && !control.restarting && RibbonTheme.modernStyle
 
                     PropertyAnimation {
                         target: repeater.itemAt(index)

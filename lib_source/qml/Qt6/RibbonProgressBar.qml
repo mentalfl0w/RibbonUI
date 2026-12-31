@@ -16,8 +16,8 @@ Item{
         Right,
         Bottom
     }
-    property color indicatorColor: RibbonTheme.isDarkMode ? "#8AAAEB" : "#5DA3E8"
-    property color bgColor: RibbonTheme.isDarkMode ? "#6C6C6C" : "#EFEFEF"
+    property color indicatorColor: RibbonTheme.palette.sliderFill
+    property color bgColor: RibbonTheme.palette.progressTrack
     property int barWidth: 200
     property int barHeight: 6
     property bool showText: true

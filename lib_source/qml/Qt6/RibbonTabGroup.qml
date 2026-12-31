@@ -11,9 +11,10 @@ Item {
     default property alias content: container.data
     property int contenHeight: container.height
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property bool showOpenExternal: false
-    property string fontColor: isDarkMode ? "white" : "black"
-    property string borderColor: isDarkMode ? "#525252" : "#D4D4D4"
+    property string fontColor: control.ribbonColors.ink
+    property string borderColor: control.ribbonColors.line
     property alias externalToolTipText: open_external_btn.tipText
     property alias showExternalToolTipText: open_external_btn.showTooltip
     Layout.fillHeight: true
@@ -47,7 +48,7 @@ Item {
     Rectangle{
         id: line
         width: 1
-        height: control.height - label.anchors.bottomMargin*3
+        height: Math.max(0, control.height - label.anchors.bottomMargin * 3)
         color: borderColor
         anchors{
             verticalCenter: control.verticalCenter
@@ -86,6 +87,7 @@ Item {
         ribbonIcon.rotation: 90
         showBg: false
         tipText: qsTr("Open ") + label.text + qsTr("'s external")
+        isDarkMode: control.isDarkMode
         iconSource: RibbonIcons.Open
         onClicked: openExternal()
         visible: control.showOpenExternal
