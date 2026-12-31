@@ -1,6 +1,10 @@
 #include "ribbonpickers.h"
 #include "ribbonstyle.h"
 #include <QAbstractButton>
+#include <QCalendarWidget>
+#include <QMenu>
+#include <QPushButton>
+#include <QWidgetAction>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -34,7 +38,7 @@ public:
         if (!isEnabled())
             p.setOpacity(0.4);
         if (!preview) {
-            const int stroke = isChecked() ? 2 : hasFocus() ? 1 : 0;
+            const int stroke = isChecked() ? 2 : (hasFocus() || underMouse()) ? 1 : 0;
             p.setPen(stroke ? QPen(c.accent, stroke) : QPen(Qt::NoPen));
             p.setBrush(isDown() ? c.pressed : underMouse() ? c.hover : QColor(Qt::transparent));
             const qreal d = stroke / 2.0;
@@ -42,8 +46,8 @@ public:
         }
         p.setPen(c.stroke);
         p.setBrush(shade);
-        const qreal d = preview ? 0.5 : 4.5;
-        const int radius = preview ? Metrics{}.fieldRadius : 2;
+        const qreal d = preview ? 0.5 : 2.5;
+        const int radius = preview ? Metrics{}.fieldRadius : 1;
         p.drawRoundedRect(QRectF(rect()).adjusted(d, d, -d, -d), radius, radius);
     }
 };
@@ -86,11 +90,16 @@ RibbonSwatchColorPicker::RibbonSwatchColorPicker(QWidget *parent) : QWidget(pare
 {
     auto grid = new QGridLayout(this);
     grid->setContentsMargins(0, 0, 0, 0);
-    grid->setSpacing(4);
+    grid->setSpacing(0);
     grid->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     QList<QColor> defaults;
-    for (QRgb rgb : {0x000000, 0xffffff, 0x2c59b7, 0x00a1ae, 0x24844a, 0xffbc00, 0xed732e, 0xc4314b,
-                     0x595959, 0xd1d1d0, 0x8aaaeb, 0x80dbe3, 0x92cf99, 0xffe699, 0xffc89e, 0xeda2b2})
+    for (QRgb rgb : {
+            0xffffff, 0x000000, 0xe8e8e8, 0x0e2841, 0x156082, 0xe97132, 0x196b24, 0x0f9ed5, 0xa02b93, 0x4ea72e,
+            0xf2f2f2, 0x808080, 0xdadada, 0xdce6f1, 0xc1e5f5, 0xfbe3d6, 0xc1f0c8, 0xcaedfb, 0xf2ceef, 0xd9f2d0,
+            0xd9d9d9, 0x595959, 0xc0c0c0, 0xa6c9ec, 0x83cceb, 0xf7c7ac, 0x84e291, 0x94dcf8, 0xe59edd, 0xb4e5a2,
+            0xbfbfbf, 0x404040, 0x9e9e9e, 0x4e95d9, 0x45b3e1, 0xf4a983, 0x47d45a, 0x5dcaf5, 0xd86dcc, 0x8ed973,
+            0xa6a6a6, 0x262626, 0x747474, 0x215c98, 0x104862, 0xc04f15, 0x13511b, 0x0b769f, 0x78206e, 0x3a7d22,
+            0x808080, 0x0d0d0d, 0x3a3a3a, 0x153d64, 0x0b3041, 0x80350e, 0x0d3612, 0x084f6a, 0x501649, 0x275317})
         defaults.append(QColor::fromRgb(rgb));
     setColors(defaults);
 }
@@ -109,10 +118,10 @@ void RibbonSwatchColorPicker::setColors(const QList<QColor> &colors)
     for (int i = 0; i < colors.size(); ++i) {
         const QColor color = colors.at(i);
         auto tile = new Chip(color, this);
-        tile->setFixedSize(28, 28);
+        tile->setFixedSize(24, 22);
         tile->setCheckable(true);
         tile->setChecked(selected == color);
-        grid->addWidget(tile, i / 8, i % 8);
+        grid->addWidget(tile, i / 10, i % 10);
         connect(tile, &QAbstractButton::clicked, this, [this, color, tile] {
             tile->setChecked(true);
             setCurrentColor(color);
@@ -135,24 +144,64 @@ void RibbonSwatchColorPicker::setCurrentColor(const QColor &color)
 RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
 {
     auto column = new QVBoxLayout(this);
-    column->setContentsMargins(0, 0, 0, 0);
-    column->setSpacing(8);
-    column->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    column->setContentsMargins(13, 11, 13, 11);
+    column->setSpacing(6);
+    column->setSizeConstraint(QLayout::SetFixedSize);
+    auto heading = [&](const QString &text) {
+        auto label = new QLabel(text, this);
+        QFont f = font();
+        f.setPixelSize(13);
+        f.setWeight(QFont::DemiBold);
+        label->setFont(f);
+        label->setFixedHeight(20);
+        column->addWidget(label);
+    };
+    heading(tr("Theme Colors"));
     swatches = new RibbonSwatchColorPicker(this);
-    auto preview = new Chip(currentColor(), this);
+    column->addWidget(swatches);
+    heading(tr("Standard Colors"));
+    auto standard = new RibbonSwatchColorPicker(this);
+    QList<QColor> colors;
+    for (QRgb rgb : {0xc00000, 0xff0000, 0xffc000, 0xffff00, 0x92d050,
+                     0x00b050, 0x00b0f0, 0x0070c0, 0x002060, 0x7030a0})
+        colors.append(QColor::fromRgb(rgb));
+    standard->setColors(colors);
+    column->addWidget(standard);
+    connect(standard, &RibbonSwatchColorPicker::activated, this, [this](QColor color) {
+        setCurrentColor(color);
+        emit activated(color);
+    });
+    auto line = new QFrame(this);
+    line->setAutoFillBackground(true);
+    QPalette rule = line->palette();
+    rule.setColor(QPalette::Window, theme(this).line);
+    line->setPalette(rule);
+    line->setFixedHeight(1);
+    column->addWidget(line);
+    auto more = new QPushButton(tr("More Colors…"), this);
+    more->setObjectName(QStringLiteral("moreColors"));
+    more->setFlat(true);
+    more->setFixedSize(240, 30);
+    more->setStyleSheet(QStringLiteral("QPushButton {text-align:left; padding-left:28px; font-size:13px;"
+                                       "border:0; border-radius:4px;} QPushButton:hover {background:palette(midlight);}"
+                                       "QPushButton:focus {border:1px solid palette(highlight);}"));
+    auto preview = new Chip(currentColor(), more);
     preview->preview = true;
-    preview->setFixedSize(252, 32);
+    preview->setGeometry(0, 6, 20, 18);
     preview->setFocusPolicy(Qt::NoFocus);
     preview->setAttribute(Qt::WA_TransparentForMouseEvents);
-    column->addWidget(preview);
-    column->addWidget(swatches);
-    auto grid = new QGridLayout;
+    column->addWidget(more);
+    editor = new QWidget(this);
+    editor->hide();
+    column->addWidget(editor);
+    connect(more, &QPushButton::clicked, this, [this] { setExpanded(!isExpanded()); });
+    auto grid = new QGridLayout(editor);
+    grid->setContentsMargins(0, 0, 0, 0);
     grid->setSpacing(4);
-    column->addLayout(grid);
     for (int i = 0; i < 4; ++i) {
         const QString label = QStringLiteral("RGBA").mid(i, 1);
         auto text = new QLabel(label, this);
-        text->setFixedWidth(20);
+        text->setFixedWidth(14);
         auto spin = channels[i] = new RibbonSpinBox(this);
         spin->setAccessibleName(label);
         spin->setFixedWidth(100);
@@ -165,7 +214,8 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
             emit activated(currentColor());
         });
     }
-    auto sync = [this, preview](QColor color) {
+    auto sync = [this, preview, standard](QColor color) {
+        standard->setCurrentColor(color);
         preview->shade = color;
         preview->update();
         const int values[] = {color.red(), color.green(), color.blue(), color.alpha()};
@@ -178,6 +228,23 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
     connect(swatches, &RibbonSwatchColorPicker::currentColorChanged, this, sync);
     connect(swatches, &RibbonSwatchColorPicker::currentColorChanged, this, &RibbonColorPicker::currentColorChanged);
     connect(swatches, &RibbonSwatchColorPicker::activated, this, &RibbonColorPicker::activated);
+}
+
+bool RibbonColorPicker::isExpanded() const { return !editor->isHidden(); }
+
+void RibbonColorPicker::setExpanded(bool expanded)
+{
+    editor->setVisible(expanded);
+}
+
+void RibbonColorPicker::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const auto c = theme(this);
+    p.setBrush(c.panel);
+    p.setPen(c.stroke);
+    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 8, 8);
 }
 
 RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
@@ -203,6 +270,53 @@ RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
     year = field(tr("Year"), 9999, 104);
     month = field(tr("Month"), 12, 80);
     day = field(tr("Day"), 31, 80);
+    auto trigger = new QPushButton(this);
+    trigger->setObjectName(QStringLiteral("calendarButton"));
+    trigger->setFixedSize(30, 30);
+    trigger->setAccessibleName(tr("Calendar"));
+    QPixmap icon(16, 16);
+    icon.fill(Qt::transparent);
+    {
+        QPainter p(&icon);
+        p.setPen(theme(this).ink);
+        p.drawRoundedRect(1, 2, 14, 13, 2, 2);
+        p.drawLine(1, 6, 15, 6);
+        p.drawLine(4, 0, 4, 4);
+        p.drawLine(12, 0, 12, 4);
+    }
+    trigger->setIcon(icon);
+    row->addWidget(trigger);
+    auto menu = new QMenu(this);
+    auto action = new QWidgetAction(menu);
+    auto calendar = new QCalendarWidget;
+    calendar->setDateRange(QDate(1, 1, 1), QDate(9999, 12, 31));
+    calendar->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+    calendar->setGridVisible(false);
+    const auto c = theme(this);
+    QPalette colors = calendar->palette();
+    colors.setColor(QPalette::Highlight, c.accent);
+    colors.setColor(QPalette::HighlightedText, c.onAccent);
+    colors.setColor(QPalette::Base, c.panel);
+    calendar->setPalette(colors);
+    calendar->setStyleSheet(QStringLiteral("#qt_calendar_navigationbar {background:palette(base);}"
+                                           "QToolButton {color:palette(text); padding:4px;}"));
+    action->setDefaultWidget(calendar);
+    menu->addAction(action);
+    connect(trigger, &QPushButton::clicked, this, [this, menu, calendar, trigger] {
+        calendar->setSelectedDate(currentDate());
+        calendar->showSelectedDate();
+        menu->popup(trigger->mapToGlobal(QPoint(trigger->width() - menu->sizeHint().width(), 34)));
+        calendar->setFocus();
+    });
+    auto choose = [this, menu](QDate date) {
+        if (!menu->isVisible())
+            return;
+        menu->close();
+        setCurrentDate(date);
+        emit activated(date);
+    };
+    connect(calendar, &QCalendarWidget::clicked, this, choose);
+    connect(calendar, &QCalendarWidget::activated, this, choose);
     setCurrentDate(QDate::currentDate());
 }
 

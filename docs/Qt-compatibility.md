@@ -91,9 +91,11 @@ Qt 5.15 和 Qt 6 共用三个 QML 文件。导入 `RibbonUI 1.1` 即可使用。
 
 | 组件 | 可读写属性 | 用户操作 |
 | --- | --- | --- |
-| RibbonSwatchColorPicker | currentColor、colors | 每行八个色块，支持键盘和鼠标 |
-| RibbonColorPicker | currentColor、colors | 从色板选择颜色或分别输入 0 到 255 的 RGBA 值 |
-| RibbonDatePicker | currentDate | 年、月、日分别输入，换月时超出月末的日期自动回退到最后一天 |
+| RibbonSwatchColorPicker | currentColor、colors | 默认六行十列主题色，支持键盘和鼠标 |
+| RibbonColorPicker | currentColor、colors | 主题颜色、标准色和当前颜色预览，展开“其他颜色”可编辑 RGBA |
+| RibbonDatePicker | currentDate | 支持日历弹层和年月日输入，换月时超出月末的日期自动回退到最后一天 |
+
+颜色面板用 QML 的 `expanded` 或 C++ 的 `setExpanded(true)` 展开通道编辑区。
 
 三个选择器均提供 `activated(value)`。程序设置选中值时只触发属性变化通知。日期按本地日历处理，年份输入范围为 1 到 9999。
 
@@ -138,4 +140,4 @@ cmp build/visual-{before,after}/light.png
 cmp build/visual-{before,after}/dark.png
 ```
 
-场景通过 `RibbonUI::registerTypes` 注册 QWindowKit，在 RibbonWindow 中展示五个控件，包含应用绘制的标题栏。截图不包含操作系统合成的阴影和外框。
+场景通过 `RibbonUI::registerTypes` 注册 QWindowKit，在 RibbonWindow 中展示五个控件，包含应用绘制的标题栏。测试会采样四边和四角，并检查最大化与还原时的边框宽度。截图不包含操作系统合成的阴影和外框。

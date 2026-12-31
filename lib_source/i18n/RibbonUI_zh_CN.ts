@@ -53,21 +53,54 @@
     </message>
 </context>
 <context>
+    <name>RibbonColorPicker</name>
+    <message>
+        <location filename="../qml/RibbonColorPicker.qml" line="36"/>
+        <source>Theme Colors</source>
+        <translation>主题颜色</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonColorPicker.qml" line="51"/>
+        <source>Standard Colors</source>
+        <translation>标准色</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonColorPicker.qml" line="71"/>
+        <source>More Colors…</source>
+        <translation>其他颜色…</translation>
+    </message>
+</context>
+<context>
     <name>RibbonDatePicker</name>
     <message>
-        <location filename="../qml/RibbonDatePicker.qml" line="24"/>
+        <location filename="../qml/RibbonDatePicker.qml" line="26"/>
         <source>Year</source>
         <translation>年</translation>
     </message>
     <message>
-        <location filename="../qml/RibbonDatePicker.qml" line="36"/>
+        <location filename="../qml/RibbonDatePicker.qml" line="38"/>
         <source>Month</source>
         <translation>月</translation>
     </message>
     <message>
-        <location filename="../qml/RibbonDatePicker.qml" line="47"/>
+        <location filename="../qml/RibbonDatePicker.qml" line="49"/>
         <source>Day</source>
         <translation>日</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="66"/>
+        <source>Calendar</source>
+        <translation>日历</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="129"/>
+        <source>Previous month</source>
+        <translation>上个月</translation>
+    </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="129"/>
+        <source>Next month</source>
+        <translation>下个月</translation>
     </message>
 </context>
 <context>

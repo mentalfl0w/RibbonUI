@@ -18,7 +18,8 @@ Window {
     property alias popup: pop
     property bool comfirmedQuit: false
     property bool blurBehindWindow: false
-    property int windowsTopFix: Qt.platform.os === 'windows' ? 1 : 0 // a trick to fix Qt or QWindowKit's bug
+    // QWindowKit draws its Windows top border only on a normal window.
+    property int windowsTopFix: Qt.platform.os === 'windows' && visibility === Window.Windowed ? 1 : 0
     property var viewItems
     property var tabBar
     property var bottomBar

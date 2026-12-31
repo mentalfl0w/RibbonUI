@@ -41,6 +41,8 @@ class RibbonColorPicker : public QWidget
     Q_PROPERTY(QColor currentColor READ currentColor WRITE setCurrentColor NOTIFY currentColorChanged)
 public:
     explicit RibbonColorPicker(QWidget *parent = nullptr);
+    bool isExpanded() const;
+    void setExpanded(bool expanded);
     QColor currentColor() const { return swatches->currentColor(); }
     void setCurrentColor(const QColor &color) { swatches->setCurrentColor(color); }
     RibbonSwatchColorPicker *swatchPicker() const { return swatches; }
@@ -48,6 +50,8 @@ signals:
     void currentColorChanged(QColor color);
     void activated(QColor color);
 private:
+    void paintEvent(QPaintEvent *) override;
+    QWidget *editor;
     RibbonSwatchColorPicker *swatches;
     RibbonSpinBox *channels[4];
 };

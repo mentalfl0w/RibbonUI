@@ -1,6 +1,8 @@
 #include "ribboncontrols.h"
 #include "ribbonpickers.h"
 #include <QAbstractButton>
+#include <QCalendarWidget>
+#include <QMenu>
 #include <QLayout>
 #include <QtTest>
 
@@ -38,7 +40,7 @@ private slots:
         picker.setCurrentDate(QDate(2024, 1, 31));
         picker.setCurrentDate(QDate());
         QCOMPARE(edits.size(), 0);
-        const auto fields = picker.findChildren<QSpinBox *>();
+        const auto fields = picker.findChildren<RibbonSpinBox *>();
         QCOMPARE(fields.size(), 3);
         fields[1]->stepUp();
         QCOMPARE(picker.currentDate(), QDate(2024, 2, 29));
@@ -48,12 +50,36 @@ private slots:
         QCOMPARE(edits.size(), 2);
     }
 
+    void popup()
+    {
+        RibbonDatePicker picker;
+        picker.setCurrentDate(QDate(2024, 2, 29));
+        picker.show();
+        auto trigger = picker.findChild<QAbstractButton *>("calendarButton");
+        QVERIFY(trigger);
+        trigger->click();
+        auto menu = picker.findChild<QMenu *>();
+        QVERIFY(menu && menu->isVisible());
+        auto calendar = menu->findChild<QCalendarWidget *>();
+        QVERIFY(calendar);
+        QCOMPARE(calendar->selectedDate(), picker.currentDate());
+        calendar->showNextMonth();
+        QCOMPARE(calendar->monthShown(), 3);
+        menu->close();
+        QCOMPARE(picker.currentDate(), QDate(2024, 2, 29));
+    }
+
     void channels()
     {
         RibbonColorPicker picker;
         QSignalSpy edits(&picker, &RibbonColorPicker::activated);
+        QVERIFY(!picker.isExpanded());
+        auto more = picker.findChild<QAbstractButton *>("moreColors");
+        QVERIFY(more);
+        more->click();
+        QVERIFY(picker.isExpanded());
         picker.setCurrentColor(QColor(12, 34, 56, 78));
-        const auto fields = picker.findChildren<QSpinBox *>();
+        const auto fields = picker.findChildren<RibbonSpinBox *>();
         QCOMPARE(fields.size(), 4);
         QCOMPARE(fields[3]->value(), 78);
         fields[0]->stepUp();

@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Window 2.15
 import QtTest 1.2
 import RibbonUI 1.1
 
@@ -24,13 +25,41 @@ Item {
     }
     TestCase {
         when: windowShown
+        function capture(name) {
+            wait(500)
+            const frame = grabImage(scene.contentItem)
+            const x = Math.floor(scene.width / 2)
+            const y = Math.floor(scene.height / 2)
+            const top = scene.windowsTopFix
+            const left = frame.pixel(0, y)
+            compare(frame.pixel(scene.width - 1, y), left)
+            compare(frame.pixel(x, top), left)
+            compare(frame.pixel(x, scene.height - 1), left)
+            verify(!Qt.colorEqual(left, frame.pixel(1, y)))
+            if (scene.borderRadius > 0) {
+                for (const edge of [0, scene.width - 1])
+                    for (const row of [top, scene.height - 1])
+                        verify(!Qt.colorEqual(frame.pixel(edge, row), left))
+            }
+            frame.save(name + ".png")
+        }
         function test_capture() {
+            RibbonTheme.modernStyle = true
+            tryCompare(scene, "borderWidth", 1)
             RibbonTheme.themeMode = RibbonThemeType.Light
-            wait(500)
-            grabImage(scene.contentItem).save("light.png")
+            capture("light")
             RibbonTheme.themeMode = RibbonThemeType.Dark
-            wait(500)
-            grabImage(scene.contentItem).save("dark.png")
+            capture("dark")
+            scene.showMaximized()
+            tryCompare(scene, "visibility", Window.Maximized)
+            compare(scene.borderWidth, 0)
+            compare(scene.borderRadius, 0)
+            compare(scene.windowsTopFix, 0)
+            tryCompare(scene.windowItems, "y", 0)
+            scene.showNormal()
+            tryCompare(scene, "borderWidth", 1)
+            RibbonTheme.modernStyle = false
+            tryCompare(scene, "borderWidth", 0)
         }
     }
 }

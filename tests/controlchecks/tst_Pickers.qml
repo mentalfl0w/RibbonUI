@@ -4,13 +4,25 @@ import RibbonUI 1.1
 
 Item {
     width: 360
-    height: 260
+    height: 450
     RibbonColorPicker { id: picker }
-    RibbonDatePicker { id: calendar; y: 200 }
+    RibbonDatePicker { id: calendar; y: 400 }
     SignalSpy { id: edits; target: picker; signalName: "activated" }
     TestCase {
         name: "Pickers"
         when: windowShown
+        function test_calendarPopup() {
+            calendar.currentDate = new Date(2024, 1, 29)
+            mouseClick(findChild(calendar, "calendarButton"))
+            const popup = findChild(calendar, "calendarPopup")
+            tryCompare(popup, "opened", true)
+            verify(popup.y < 0)
+            popup.moveMonth(1)
+            compare(popup.month.getMonth(), 2)
+            keyClick(Qt.Key_Escape)
+            tryCompare(popup, "visible", false)
+            compare(calendar.currentDate.getDate(), 29)
+        }
         function test_monthEnds() {
             calendar.currentDate = new Date(2024, 0, 31)
             calendar.select(2024, 2, 31)
@@ -22,15 +34,18 @@ Item {
         }
         function test_channels() {
             picker.colors = ["red", "blue"]
-            tryCompare(picker.children[1], "height", 28)
-            mouseClick(picker, 46, 54)
+            const swatches = findChild(picker, "themeSwatches")
+            tryCompare(swatches, "height", 22)
+            mouseClick(swatches, 36, 11)
             compare(picker.currentColor, "#0000ff")
+            mouseClick(findChild(picker, "moreColors"))
+            compare(picker.expanded, true)
             picker.editChannel(3, 128)
             compare(picker.currentColor, "#800000ff")
             compare(edits.count, 2)
             picker.currentColor = "red"
             compare(edits.count, 2)
-            compare(picker.children[1].currentColor, "#ff0000")
+            compare(swatches.currentColor, "#ff0000")
         }
     }
 }
