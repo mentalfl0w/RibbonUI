@@ -22,8 +22,12 @@ Popup {
     property string backText: qsTr("Back")
     property int radius: 0
     property var pageModel: []
-    property string bgColor: RibbonTheme.isDarkMode ? RibbonTheme.modernStyle ? "#0A0A0A" : "#262626" : RibbonTheme.modernStyle ? "#F0F0F0" : "white"
-    property string menuBgColor: RibbonTheme.isDarkMode ? "#363636" : RibbonTheme.modernStyle ? "white" : "#365695"
+    property string bgColor: RibbonTheme.modernStyle
+                             ? (RibbonTheme.isDarkMode ? "#0A0A0A" : "#F0F0F0")
+                             : RibbonTheme.palette.panel
+    property string menuBgColor: RibbonTheme.modernStyle && !RibbonTheme.isDarkMode
+                                 ? RibbonTheme.palette.panel : RibbonTheme.palette.backstageBrand
+    readonly property color menuLine: RibbonTheme.isDarkMode ? "#666666" : "#D1D1D1"
     default property alias data: data_container.data
     signal backBtnClicked()
 
@@ -54,9 +58,8 @@ Popup {
                 pageModel.push(item.properties)
             }
         }
-        if(pageModel.length)
+        if (pageModel.length)
             pageModelChanged()
-        refreshModel()
     }
     onPageModelChanged: refreshModel()
     onAboutToShow: show()
@@ -69,23 +72,19 @@ Popup {
     RibbonBlur{
         id: blur_bg
         anchors.fill: parent
-        target: blurTarget
+        enableEffect: control.blurEnabled && control.visible
+        clipToRadius: effectActive
+        target: enableEffect && control.blurTarget instanceof Item ? control.blurTarget : null
         targetRect: Qt.rect(control.x + control.leftMargin, control.y + control.topMargin, control.width, control.height)
         visible: blurEnabled
         maskColor: control.bgColor
         maskOpacity: 0
-        blurRadius: 0
+        // Fade the fixed-radius effect instead of resizing its textures per frame.
+        blurRadius: 32
+        opacity: 0
         radius: control.radius
 
         Behavior on maskOpacity {
-            enabled: parent.visible
-            NumberAnimation {
-                duration: 300
-                easing.type: Easing.OutSine
-            }
-        }
-
-        Behavior on blurRadius {
             enabled: parent.visible
             NumberAnimation {
                 duration: 300
@@ -124,7 +123,7 @@ Popup {
             font.pixelSize: 30
             iconSource: RibbonIcons.ArrowCircleLeft
             implicitHeight: ribbonIcon.height
-            textColor: RibbonTheme.modernStyle && !RibbonTheme.isDarkMode ? "black" : "white"
+            textColor: RibbonTheme.modernStyle ? RibbonTheme.palette.ink : RibbonTheme.palette.onBrand
             ribbonIcon.filled: hovered
             anchors{
                 top: parent.top
@@ -134,23 +133,7 @@ Popup {
             }
             visible: showBackBtn
             ribbonIcon.iconSize: 30
-            ribbonIcon.color: {
-                if (RibbonTheme.modernStyle && !RibbonTheme.isDarkMode)
-                {
-                    if(pressed)
-                        return Qt.alpha("black", 0.8)
-                    else
-                        return "black"
-                }
-                else
-                {
-                    if(pressed)
-                        return Qt.alpha("white", 0.8)
-                    else
-                        return "white"
-                }
-            }
-
+            ribbonIcon.color: back_btn.down ? Qt.alpha(back_btn.textColor, 0.8) : back_btn.textColor
             onClicked: backBtnClicked()
         }
 
@@ -174,31 +157,11 @@ Popup {
                 width: view.width
                 height: item.height + margins * 2
                 color: {
-                    if(RibbonTheme.modernStyle)
+                    if (RibbonTheme.modernStyle)
                         return "transparent"
-                    if(view.currentIndex === index && item_bg.isCurrentMenu)
-                    {
-                        if(mouse.containsMouse)
-                        {
-                            if(mouse.pressed)
-                                return Qt.alpha(back_btn.textColor, 0.4)
-                            return Qt.alpha(back_btn.textColor, 0.3)
-                        }
-                        else
-                            return Qt.alpha(back_btn.textColor, 0.2)
-                    }
-                    else
-                    {
-                        if(mouse.containsMouse)
-                        {
-                            let color = back_btn.textColor === 'black' ? "white" : "black"
-                            if(mouse.pressed)
-                                return Qt.alpha(color, 0.3)
-                            return Qt.alpha(color, 0.2)
-                        }
-                        else
-                            return 'transparent'
-                    }
+                    if (view.currentIndex === index && item_bg.isCurrentMenu)
+                        return Qt.alpha(back_btn.textColor, mouse.containsMouse ? (mouse.pressed ? 0.4 : 0.3) : 0.2)
+                    return mouse.containsMouse ? Qt.rgba(0, 0, 0, mouse.pressed ? 0.3 : 0.2) : "transparent"
                 }
 
                 Rectangle{
@@ -211,7 +174,7 @@ Popup {
                     radius: width / 2
                     color: {
                         if (mouse.containsMouse)
-                            return RibbonTheme.isDarkMode ? "#666666" : "#D1D1D1"
+                            return control.menuLine
                         return "transparent"
                     }
                     width: 2
@@ -231,7 +194,7 @@ Popup {
                     RibbonIcon{
                         id :rib_icon
                         iconSource: typeof(model.menuIcon) === "number" ? model.menuIcon : 0
-                        iconSourceFilled: typeof(model.menuIconFilled) === "number" ? model.menuIconFilled : iconSource
+                        iconSourceFilled: typeof(model.menuIconFilled) === "number" ? model.menuIconFilled : 0
                         iconSize: menu_label.visible ? menu_label.contentHeight : 16
                         visible: typeof(model.menuIcon) === "number" && model.menuIcon
                         Layout.alignment: Qt.AlignVCenter
@@ -245,14 +208,15 @@ Popup {
                         fillMode:Image.PreserveAspectFit
                         mipmap: true
                         autoTransform: true
-                        height: menu_label.visible ? menu_label.contentHeight : 16
-                        width: height
+                        Layout.preferredHeight: menu_label.visible ? menu_label.contentHeight : 16
+                        Layout.preferredWidth: Layout.preferredHeight
                         Layout.alignment: Qt.AlignVCenter
                     }
                     Text{
                         id: menu_label
                         text: qsTranslate("RibbonBackStageView",model.menuText)
-                        color: !mouse.containsMouse && RibbonTheme.modernStyle && item_bg.view.currentIndex === index && item_bg.isCurrentMenu ? RibbonTheme.isDarkMode ? "#779CDB" : "#5882BB" : back_btn.textColor
+                        color: RibbonTheme.modernStyle && !mouse.containsMouse && item_bg.view.currentIndex === index
+                               && item_bg.isCurrentMenu ? RibbonTheme.palette.backstageSelected : back_btn.textColor
                         Layout.alignment: Qt.AlignVCenter
                         verticalAlignment: Text.AlignVCenter
                         font.pixelSize: 13
@@ -337,7 +301,7 @@ Popup {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredHeight: 1
                 Layout.preferredWidth: parent.width - 40
-                color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "#666666" : "#D1D1D1" :RibbonTheme.isDarkMode ? "#B1B1B1" : Qt.alpha("white", 0.2)
+                color: RibbonTheme.modernStyle ? control.menuLine : RibbonTheme.isDarkMode ? "#B1B1B1" : Qt.alpha("white", 0.2)
                 visible: head_menu_list.count && (body_menu_list.count || tail_menu_list.count)
             }
             ListView{
@@ -358,7 +322,7 @@ Popup {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredHeight: 1
                 Layout.preferredWidth: parent.width - 40
-                color: RibbonTheme.modernStyle ? RibbonTheme.isDarkMode ? "#666666" : "#D1D1D1" :RibbonTheme.isDarkMode ? "#B1B1B1" : Qt.alpha("white", 0.2)
+                color: RibbonTheme.modernStyle ? control.menuLine : RibbonTheme.isDarkMode ? "#B1B1B1" : Qt.alpha("white", 0.2)
                 visible: (head_menu_list.count || body_menu_list.count) && tail_menu_list.count
             }
             ListView{
@@ -382,12 +346,7 @@ Popup {
             x: leftMargin
             y: list_layout.y + targetMenu.y + (typeof(targetMenu.currentItem) !== 'undefined' && targetMenu.currentItem ? (targetMenu.currentItem.y + 2) : 0)
             radius: width / 2
-            color: {
-                if(RibbonTheme.isDarkMode)
-                    return "#82ABF1"
-                else
-                    return "#1651AA"
-            }
+            color: RibbonTheme.palette.backstageIndicator
             width: 2
             height: (typeof(targetMenu.currentItem) !== 'undefined' && targetMenu.currentItem) ? targetMenu.currentItem.height - 4 : 0
             visible: RibbonTheme.modernStyle
@@ -439,18 +398,27 @@ Popup {
             anchors.fill: parent
             spacing: 0
             orientation: Qt.Vertical
+            // Incubated delegates can be inserted in reverse order. Wait for
+            // SwipeView itself to own all pages before selecting and loading.
+            property bool populated: false
+            function selectFirstPage() {
+                if (count && count === control.pageModel.length) {
+                    currentIndex = 0
+                    populated = true
+                }
+            }
+            onCountChanged: {
+                populated = false
+                Qt.callLater(selectFirstPage)
+            }
             Repeater{
                 model: control.pageModel
                 Loader {
                     required property var modelData
                     asynchronous: true
-                    active: SwipeView.isCurrentItem || SwipeView.isNextItem || SwipeView.isPreviousItem
+                    active: content_view.populated && (SwipeView.isCurrentItem || SwipeView.isNextItem || SwipeView.isPreviousItem)
                     source: typeof(modelData.sourceUrl) !== 'undefined' && modelData.sourceUrl !== ""? modelData.sourceUrl : ""
                     sourceComponent: typeof(control.pageModel[modelData.globalIndex].sourceComponent) !== 'undefined' && typeof(modelData.sourceUrl) === 'undefined' ? control.pageModel[modelData.globalIndex].sourceComponent : undefined
-                    Component.onCompleted: {
-                        content_view.currentIndex = modelData.globalIndex
-                        content_view.currentIndex = 0
-                    }
                     onLoaded: {
                         if (typeof(modelData.sourceArgs) === 'undefined')
                             return
@@ -517,16 +485,14 @@ Popup {
         }
     }
 
-    onBgColorChanged: {
-        refresh()
-    }
+    onBgColorChanged: if (visible) refresh()
+    onBlurEnabledChanged: if (visible) refresh()
 
     function show(){
         control.opacity = 1
         menu_bg.x = 0
         content_bg.color = Qt.alpha(control.bgColor, blurEnabled ? RibbonTheme.modernStyle ? 0.92 : 0.9 : 1)
         blur_bg.maskOpacity = blurEnabled ? 0.5 : 1
-        blur_bg.blurRadius = blurEnabled ? 32 : 0
         blur_bg.opacity = 1
     }
 
@@ -534,7 +500,6 @@ Popup {
         menu_bg.x = -menu_bg.width
         content_bg.color = Qt.alpha(control.bgColor, 0)
         blur_bg.maskOpacity = 0
-        blur_bg.blurRadius = 0
         blur_bg.opacity = 0
         close()
     }
@@ -542,7 +507,6 @@ Popup {
     function refresh(){
         content_bg.color = Qt.alpha(control.bgColor, blurEnabled ? RibbonTheme.modernStyle ? 0.92 : 0.9 : 1)
         blur_bg.maskOpacity = blurEnabled ? 0.5 : 1
-        blur_bg.blurRadius = blurEnabled ? 32 : 0
         blur_bg.opacity = 1
     }
 

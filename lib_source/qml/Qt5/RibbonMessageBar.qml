@@ -40,7 +40,7 @@ Rectangle {
     property var actionB: ()=>console.log(qsTr("ActionB Clicked"))
     property var dismissAction
 
-    radius: rounded ? 3 : 0
+    radius: rounded ? RibbonTheme.metrics.indicatorRadius : 0
     clip: true
 
     signal dismissClicked()
@@ -131,7 +131,7 @@ Rectangle {
                 elide: truncated.checked ? Text.ElideNone : Text.ElideRight
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
                 wrapMode: truncated.checked ? Text.Wrap : Text.NoWrap
-                color: RibbonTheme.isDarkMode ? "white" : "black"
+                color: RibbonTheme.palette.ink
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredWidth: {
                     var w = 0
@@ -154,8 +154,7 @@ Rectangle {
                 font.underline: true
                 elide: Text.ElideRight
                 renderType: RibbonTheme.nativeText ? Text.NativeRendering : Text.QtRendering
-                color: tm.containsMouse ? RibbonTheme.isDarkMode ? "#91C5FA" : "#1A4474" :
-                RibbonTheme.isDarkMode ? "#7EB6F1" : "#255999"
+                color: tm.containsMouse ? RibbonTheme.palette.linkHover : RibbonTheme.palette.link
                 Layout.alignment: Qt.AlignVCenter
                 Layout.maximumWidth: 150
                 Layout.preferredHeight: Math.min(barText.contentHeight, 16)
@@ -250,7 +249,12 @@ Rectangle {
         }
     }
 
-    onInfoColorChanged: refresh()
+    onInfoColorChanged: if (type === RibbonMessageBar.Info) refresh()
+    onSuccessColorChanged: if (type === RibbonMessageBar.Success) refresh()
+    onWarningColorChanged: if (type === RibbonMessageBar.Warning) refresh()
+    onSevereWarningColorChanged: if (type === RibbonMessageBar.SevereWarning) refresh()
+    onBlockedColorChanged: if (type === RibbonMessageBar.Blocked) refresh()
+    onErrorColorChanged: if (type === RibbonMessageBar.Error) refresh()
     onTypeChanged: refresh()
     Component.onCompleted: refresh()
 

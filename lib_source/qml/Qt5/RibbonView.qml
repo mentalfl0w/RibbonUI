@@ -10,6 +10,7 @@ Item {
     default property alias content: container.data
     property bool modernStyle: RibbonTheme.modernStyle
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property int spacing: 5
     property bool isMainView: false
     property alias bgColor: bg.color
@@ -23,7 +24,7 @@ Item {
     Rectangle{
         id:bg
         anchors.fill: parent
-        color: isDarkMode ? "#282828" : "#ECECEC"
+        color: root.isDarkMode ? "#282828" : "#ECECEC"
         visible: !modernStyle
     }
 
@@ -82,7 +83,7 @@ Item {
     }
 
     Component.onCompleted: {
-        if(isMainView && Window.window)
+        if (isMainView && Window.window && "viewItems" in Window.window)
             Window.window.viewItems = container
     }
 }

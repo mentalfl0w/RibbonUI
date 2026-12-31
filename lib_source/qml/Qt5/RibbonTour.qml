@@ -30,8 +30,8 @@ Popup {
     leftInset: 0
     rightInset: 0
     bottomInset: 0
-    x: (Overlay.overlay.width - width) / 2
-    y: (Overlay.overlay.height - height) / 2
+    x: Overlay.overlay ? (Overlay.overlay.width - width) / 2 : 0
+    y: Overlay.overlay ? (Overlay.overlay.height - height) / 2 : 0
     closePolicy: Popup.NoAutoClose
     Overlay.modal:Rectangle{
         color: !RibbonTheme.isDarkMode ? RibbonUI.alpha("white", 0.5) : RibbonUI.alpha("black", 0.5)
@@ -46,18 +46,19 @@ Popup {
             anchors.margins: blur.maskBorderWidth
             glowRadius: 10
             spread: 0
-            color: RibbonTheme.isDarkMode ? Qt.rgba(0,0,0,0.7) : Qt.rgba(0,0,0,0.45)
+            color: Qt.rgba(0, 0, 0, RibbonTheme.isDarkMode ? 0.70 : 0.45)
             cornerRadius: blur.radius + glowRadius + 10
         }
         RibbonBlur{
             implicitHeight: parent.height
             implicitWidth: parent.width
             id: blur
+            enableEffect: popup.blurEnabled && popup.visible
+            clipToRadius: effectActive
             radius: 7
             maskOpacity: blurEnabled ? 0.9 : 1
-            maskBorderColor: RibbonTheme.modernStyle ?
-                                 RibbonTheme.isDarkMode ? "#7A7A7A" : "#2C59B7" :
-            RibbonTheme.isDarkMode ? "#5C5D5D" : "#B5B4B5"
+            maskBorderColor: RibbonTheme.modernStyle ? RibbonTheme.palette.windowBorder
+                                                      : RibbonTheme.palette.classicBorder
             maskBorderWidth: 1
         }
     }
@@ -115,29 +116,17 @@ Popup {
                     text: qsTr("Previous")
                     showTooltip: false
                     enabled: popup.currentIndex
-                    onClicked: {
-                        if(popup.targetList[popup.currentIndex].exitFunc)
-                            popup.targetList[popup.currentIndex].exitFunc()
-                        popup.currentIndex--
-                        popup.currentTarget = popup.targetList[popup.currentIndex].target
-                    }
+                    onClicked: data_container.moveBy(-1)
                 }
                 RibbonButton{
                     id: next_btn
                     text: (popup.currentIndex + 1) === popup.targetList.length ? qsTr("Finish") : qsTr("Next")
                     showTooltip: false
                     onClicked: {
-                        if ((popup.currentIndex + 1) === popup.targetList.length)
-                        {
+                        if (popup.currentIndex + 1 === popup.targetList.length)
                             popup.close()
-                        }
                         else
-                        {
-                            if(popup.targetList[popup.currentIndex].exitFunc)
-                                popup.targetList[popup.currentIndex].exitFunc()
-                            popup.currentIndex++
-                            popup.currentTarget = popup.targetList[popup.currentIndex].target
-                        }
+                            data_container.moveBy(1)
                     }
                 }
             }
@@ -146,6 +135,45 @@ Popup {
 
     Item{
         id: data_container
+        property bool activeTour: false
+        // A step can be skipped while its target is still being incubated.
+        property int enteredIndex: -1
+
+        function moveBy(delta) {
+            // Existing exit callbacks expect to see the outgoing index.
+            leaveStep()
+            if (activeTour)
+                popup.currentIndex += delta
+        }
+
+        function leaveStep() {
+            if (enteredIndex < 0)
+                return
+            const step = popup.targetList[enteredIndex]
+            enteredIndex = -1
+            if (step && step.exitFunc)
+                step.exitFunc()
+        }
+
+        function enterStep() {
+            if (!activeTour)
+                return
+            const step = popup.targetList[popup.currentIndex]
+            if (!step) {
+                popup.close()
+                return
+            }
+            if (!popup.currentTarget)
+                return
+            popup.update()
+            if (!rec.visible && !refresh_timer.running)
+                rec.open()
+            if (enteredIndex === popup.currentIndex)
+                return
+            enteredIndex = popup.currentIndex
+            if (step.enterFunc)
+                step.enterFunc()
+        }
     }
 
     Component.onCompleted: {
@@ -157,6 +185,8 @@ Popup {
                 item.propertiesUpdated.connect(function(){
                     item.getPropertiesReady()
                     targetList[item.id] = item.properties
+                    if (data_container.activeTour && item.id === popup.currentIndex)
+                        popup.currentTarget = item.target
                 })
                 item.id = targetList.length
                 item.getPropertiesReady()
@@ -188,14 +218,15 @@ Popup {
         contentItem:Rectangle{
             color: 'transparent'
             border.width: rec.borderWidth
-            border.color: RibbonTheme.isDarkMode ? "#3B69DA" : "#2C59B7"
-            radius: 5
+            border.color: RibbonTheme.palette.tourHighlight
+            radius: RibbonTheme.metrics.controlRadius
             ShaderEffectSource {
                 anchors.centerIn: parent
                 width: currentTarget ? currentTarget.width : 0
                 height: currentTarget ? currentTarget.height : 0
-                sourceRect: Qt.rect(0, 0, currentTarget.width, currentTarget.height)
-                sourceItem: currentTarget
+                sourceRect: Qt.rect(0, 0, width, height)
+                sourceItem: data_container.activeTour && popup.useHighlightOrRect && rec.visible
+                            && popup.currentTarget ? popup.currentTarget : null
                 visible: popup.useHighlightOrRect
             }
         }
@@ -230,16 +261,22 @@ Popup {
         }
     }
 
+    onCurrentIndexChanged: {
+        if (!data_container.activeTour)
+            return
+        data_container.leaveStep()
+        currentTarget = targetList[currentIndex] ? targetList[currentIndex].target : null
+        // Consecutive steps can share the same target.
+        Qt.callLater(data_container.enterStep)
+    }
+
     onCurrentTargetChanged: {
-        Qt.callLater(function() {
-            if(targetList.length<=0){
-                popup.close()
-                return
-            }
-            popup.update()
-            if(popup.targetList[popup.currentIndex].enterFunc)
-                popup.targetList[popup.currentIndex].enterFunc()
-        })
+        if (!data_container.activeTour)
+            return
+        if (!currentTarget)
+            rec.close()
+        else
+            Qt.callLater(data_container.enterStep)
     }
 
     Behavior on x {
@@ -257,25 +294,27 @@ Popup {
     }
 
     onAboutToHide: {
-        if(targetList.length<=0){
-            return
-        }
+        // exitFunc may itself call refresh(). A closed tour must not reopen
+        // its separate highlight popup or keep capturing the target.
+        data_container.activeTour = false
+        refresh_timer.stop()
         rec.close()
-        if(popup.targetList[popup.currentIndex].exitFunc)
-            popup.targetList[popup.currentIndex].exitFunc()
+        data_container.leaveStep()
         loader.sourceComponent = undefined
         loader.source = ""
     }
 
     onAboutToShow: {
-        if(targetList.length<=0){
+        if (!targetList.length)
             return
-        }
         loader.sourceComponent = contentSource ? undefined : contentItems
         loader.source = contentSource
-        rec.open()
-        currentTarget = targetList.length ? targetList[0].target : parent
         currentIndex = 0
+        currentTarget = targetList[0].target
+        data_container.activeTour = true
+        if (currentTarget)
+            rec.open()
+        Qt.callLater(data_container.enterStep)
     }
 
     enter: Transition {
@@ -316,10 +355,12 @@ Popup {
         interval: 200
         repeat: false
         triggeredOnStart: false
-        onTriggered: Qt.callLater(()=>{
-                                      popup.update()
-                                      rec.visible = true
-                                  })
+        onTriggered: {
+            if (!data_container.activeTour || !popup.currentTarget)
+                return
+            popup.update()
+            rec.visible = true
+        }
     }
 
     function getX()
@@ -360,10 +401,12 @@ Popup {
 
     function refresh(delay)
     {
+        if (!data_container.activeTour)
+            return
         rec.visible = false
         if(typeof(delay) != 'undefined')
             refresh_timer.interval = delay
-        refresh_timer.start()
+        refresh_timer.restart()
     }
 
     function update()

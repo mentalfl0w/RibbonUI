@@ -7,15 +7,23 @@ import RibbonUI
 Item {
     id: control
     height: 30
-    property int minimumWidth: mid_layout.implicitWidth + Math.max(leftContainer.width, rightContainer.width) * 2 + (Qt.platform.os === "osx" ? 65 : 0) + 20
+    // Translations resize both tool rows. Settle the layout before constraining the window.
+    property int minimumWidth: measuredWidth
+    property int measuredWidth: 0
+    function measureWidth() {
+        measuredWidth = mid_layout.implicitWidth + Math.max(leftContainer.implicitWidth, rightContainer.implicitWidth) * 2
+                + (Qt.platform.os === "osx" ? 65 : 0) + 20
+    }
+    Component.onCompleted: measureWidth()
     property string title: Window.window.title
     property bool showStyleSwitch: true
     property bool showDarkmodeBtn: true
     property bool showPinBtn: true
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property bool modernStyle: RibbonTheme.modernStyle
-    property string titleColor: modernStyle ? "transparent" : isDarkMode ? "#282828" : "#2C59B7"
-    property string titleTextColor: modernStyle ? isDarkMode ? "white" : "black" : "white"
+    property string titleColor: modernStyle ? "transparent" : control.ribbonColors.brand
+    property string titleTextColor: modernStyle ? control.ribbonColors.ink : control.ribbonColors.onBrand
     property var titleIconSource
     property var titleIconSourceFilled
     property var titleIcon: typeof(control.titleIconSource) === "string" ? pic_icon : rib_icon
@@ -49,11 +57,12 @@ Item {
 
     RowLayout{
         id: mid_layout
+        onImplicitWidthChanged: Qt.callLater(control.measureWidth)
         anchors.centerIn: parent
         RibbonIcon{
             id :rib_icon
             iconSource: typeof(control.titleIconSource) === "number" ? control.titleIconSource : 0
-            iconSourceFilled: typeof(control.titleIconSourceFilled) === "number" ? control.titleIconSourceFilled : iconSource
+            iconSourceFilled: typeof(control.titleIconSourceFilled) === "number" ? control.titleIconSourceFilled : 0
             iconSize: title_text.contentHeight
             visible: typeof(control.titleIconSource) === "number"
             Layout.preferredHeight: title_text.visible ? title_text.contentHeight : 16
@@ -107,6 +116,7 @@ Item {
 
     RowLayout{
         id: leftContainer
+        onImplicitWidthChanged: Qt.callLater(control.measureWidth)
         spacing: 1
         anchors{
             top: parent.top
@@ -120,11 +130,11 @@ Item {
                 easing.type: Easing.OutSine
             }
         }
-        Layout.maximumWidth: (parent.width - mid_layout.contentWidth) / 2
     }
 
     RowLayout{
         id: rightContainer
+        onImplicitWidthChanged: Qt.callLater(control.measureWidth)
         spacing: 1
         anchors{
             top: parent.top
@@ -132,7 +142,6 @@ Item {
             bottom: parent.bottom
             rightMargin: 10
         }
-        Layout.maximumWidth: (parent.width - mid_layout.contentWidth) / 2
         layoutDirection: Qt.RightToLeft
         RowLayout{
             visible: Qt.platform.os !== "osx"
@@ -144,7 +153,7 @@ Item {
                 showBg:false
                 iconSource: RibbonIcons.Dismiss
                 iconSourceFilled: RibbonIcons_Filled.Dismiss
-                textColor: titleBar.titleTextColor
+                textColor: control.titleTextColor
                 hoverColor: "#ED6B5E"
                 pressedColor: "#B55149"
                 textColorReverse: false
@@ -157,7 +166,7 @@ Item {
                 showBg:false
                 iconSource: RibbonIcons.Subtract
                 iconSourceFilled: RibbonIcons_Filled.Subtract
-                textColor: titleBar.titleTextColor
+                textColor: control.titleTextColor
                 hoverColor: "#F4BE4F"
                 pressedColor: "#B78F3B"
                 textColorReverse: false
@@ -170,7 +179,7 @@ Item {
                 id: maximizeBtn
                 showBg:false
                 iconSource: Window.window.visibility === Window.Maximized ? RibbonIcons.ArrowMinimize : RibbonIcons.ArrowMaximize
-                textColor: titleBar.titleTextColor
+                textColor: control.titleTextColor
                 hoverColor: "#61C554"
                 pressedColor: "#48953F"
                 textColorReverse: false
@@ -186,12 +195,11 @@ Item {
         RibbonSwitchButton{
             text: qsTr("Style")
             grabberText: checked ? qsTr("Modern") : qsTr("Classic")
-            textColor: titleBar.titleTextColor
-            grabberColor: "#F9F9F9"
+            textColor: control.titleTextColor
+            isDarkMode: control.isDarkMode
             grabberCheckedColor: "#BEC1C9"
-            grabberUncheckedColor: "#334668"
-            grabberTextUncheckedColor: "white"
-            grabberTextCheckedColor: "black"
+            grabberColor: "#F9F9F9"
+            grabberUncheckedColor: control.ribbonColors.styleSwitch
             onClicked: RibbonTheme.modernStyle = checked
             checked: RibbonTheme.modernStyle
             visible: showStyleSwitch
@@ -202,8 +210,9 @@ Item {
             iconSourceFilled: RibbonIcons_Filled.DarkTheme
             checkable: true
             tipText: qsTr("Dark Mode")
-            hoverColor: Qt.rgba(0,0,0, 0.3)
-            pressedColor: Qt.rgba(0,0,0, 0.4)
+            hoverColor: Qt.rgba(0, 0, 0, 0.3)
+            pressedColor: Qt.rgba(0, 0, 0, 0.4)
+            checkedColor: pressedColor
             textColor: titleTextColor
             textColorReverse: false
             onClicked: {
@@ -219,8 +228,9 @@ Item {
             iconSourceFilled: checked ? RibbonIcons_Filled.Pin : RibbonIcons_Filled.PinOff
             checkable: true
             textColor: titleTextColor
-            hoverColor: Qt.rgba(0,0,0, 0.3)
-            pressedColor: Qt.rgba(0,0,0, 0.4)
+            hoverColor: Qt.rgba(0, 0, 0, 0.3)
+            pressedColor: Qt.rgba(0, 0, 0, 0.4)
+            checkedColor: pressedColor
             textColorReverse: false
             tipText: qsTr("Stay on Top")
             onClicked: Window.window.flags ^= Qt.WindowStaysOnTopHint

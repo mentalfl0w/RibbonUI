@@ -22,9 +22,7 @@ Item {
             leftPadding: contentMargins
             rightPadding: contentMargins
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            color: RibbonTheme.modernStyle ?
-                       isDarkMode ? '#8AAAEB' : '#2C59B7' :
-                       isDarkMode ? "white" : "black"
+            color: RibbonTheme.modernStyle ? RibbonTheme.palette.primary : RibbonTheme.palette.ink
             verticalAlignment: Text.AlignVCenter
         }
         RibbonText{

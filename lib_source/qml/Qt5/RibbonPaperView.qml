@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
+import QtGraphicalEffects 1.15
 import RibbonUI 1.1
 
 RibbonView {
@@ -8,6 +9,7 @@ RibbonView {
     property int pageWidth: width * 0.7
     property int pageHeight: container.height + pageMargin*2
     property int pageMargin: 50
+    property int pageRadius: modernStyle ? RibbonTheme.metrics.pageRadius : RibbonTheme.metrics.controlRadius
     default property alias content: container.data
     Flickable{
         id:flickview
@@ -20,6 +22,15 @@ RibbonView {
             anchors.rightMargin: 2
         }
         boundsBehavior: Flickable.DragOverBounds
+        // The shadow only needs the page outline, even for very long documents.
+        RectangularGlow {
+            anchors.fill: container_bg
+            // Match the falloff at the page edge without blurring text and images.
+            glowRadius: 7
+            cornerRadius: Math.max(10, container_bg.radius)
+            color: control.isDarkMode ? "white" : "black"
+            opacity: control.modernStyle ? 0.2 : 0.5
+        }
         Rectangle{
             id: container_bg
             anchors{
@@ -28,15 +39,10 @@ RibbonView {
                 bottomMargin: modernStyle ? 20 : 30
                 horizontalCenter: parent.horizontalCenter
             }
-            radius: modernStyle ? 10 : 5
-            color: isDarkMode ? "#262626" : "white"
+            radius: Math.max(0, control.pageRadius)
+            color: control.ribbonColors.panel
             implicitWidth: control.pageWidth
             implicitHeight: control.pageHeight
-            layer.enabled: true
-            layer.effect: RibbonShadow {
-                id: effect
-                shadowOpacity:modernStyle ? 0.2 : 0.5
-            }
             ColumnLayout{
                 id:container
                 spacing: control.spacing

@@ -25,15 +25,20 @@ Window {
     property var messageBar
     readonly property int borderWidth: border_rect.border.width
     readonly property int borderRadius: border_rect.radius
+    // Match the native frosted surface while keeping an opaque fallback on X11.
+    property color windowTint: RibbonTheme.isDarkMode ? "#2C2B29" : "#FFFFFF"
+    // Only for a home window explicitly presented by RibbonSplashScreen.
+    property bool deferShowUntilIncubated: false
     visible: false
     color: {
-        if (blurBehindWindow) {
-            return "transparent"
-        }
-        if (RibbonTheme.isDarkMode) {
-            return '#2C2B29'
-        }
-        return '#FFFFFF'
+        if (Qt.platform.os === "windows" || Qt.platform.os === "osx")
+            return blurBehindWindow ? "transparent" : windowTint
+        return RibbonTheme.palette.canvas
+    }
+
+    function _presentWindow() {
+        window.visible = true
+        windowAgent.centralize()
     }
 
     onActiveChanged: {
@@ -70,11 +75,12 @@ Window {
         {
             windowAgent.setWindowAttribute("blur-effect", blurBehindWindow ? RibbonTheme.isDarkMode ? "dark" : "light" : "none")
         }
-        RibbonUI.setTranslator(RibbonLocalization)
-        window.visible = true
-        windowAgent.centralize()
-        raise()
-        requestActivate()
+        RibbonUI.ensureTranslator()
+        if (!deferShowUntilIncubated) {
+            _presentWindow()
+            raise()
+            requestActivate()
+        }
     }
     Item{
         id: windowItems
@@ -101,7 +107,7 @@ Window {
     }
     Connections{
         target: RibbonTheme
-        function onThemeModeChanged() {
+        function onIsDarkModeChanged() {
             windowAgent.setWindowAttribute("dark-mode", RibbonTheme.isDarkMode)
             if (Qt.platform.os === 'osx')
                 windowAgent.setWindowAttribute("blur-effect", blurBehindWindow ? RibbonTheme.isDarkMode ? "dark" : "light" : "none")
@@ -118,25 +124,17 @@ Window {
         z: -1
         anchors.fill: parent
         anchors.topMargin: windowsTopFix
-        color: {
-            if (Qt.platform.os === 'windows')
-            {
-                if (RibbonTheme.isDarkMode) {
-                    return Qt.alpha('#2C2B29', 0.8)
-                }
-                return Qt.alpha('#FFFFFF',0.8)
-            }
-            return 'transparent'
-        }
-        border.color: RibbonTheme.isDarkMode ? "#7A7A7A" : "#2C59B7"
+        color: Qt.platform.os === "windows" ? Qt.alpha(window.windowTint, 0.8) : "transparent"
+        border.color: RibbonTheme.palette.windowBorder
         border.width: RibbonTheme.modernStyle && window.visibility === Window.Windowed ?  1 : 0
-        radius: Qt.platform.os === 'windows' ? RibbonUI.isWin11 ? 7 : 0 : 10
+        radius: window.visibility !== Window.Windowed ? 0
+                : Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10
         visible: RibbonTheme.modernStyle || blurBehindWindow
     }
     RibbonPopup{
         id: pop
         target: windowItems
-        targetRect: Qt.rect(windowItems.x + x, windowItems.y + y, width, height)
+        targetRect: Qt.rect(x - windowItems.x, y - windowItems.y, width, height)
         blurEnabled: true
     }
 
@@ -144,7 +142,7 @@ Window {
         id: close_dialog
         target: windowItems
         blurEnabled: true
-        targetRect: Qt.rect(windowItems.x + x, windowItems.y + y, width, height)
+        targetRect: Qt.rect(x - windowItems.x, y - windowItems.y, width, height)
         positiveText: qsTr("Quit")
         neutralText: qsTr("Minimize")
         negativeText: qsTr("Cancel")

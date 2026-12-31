@@ -7,13 +7,22 @@ import RibbonUI
 RibbonBlur {
     id: control
     parent: Overlay.overlay
-    implicitWidth: parent.width
-    implicitHeight: folded ? barHeight : Window.window.viewItems.height
-    maskColor: folded ? "transparent" : RibbonTheme.isDarkMode ? Qt.rgba(0,0,0,1) : Qt.rgba(1,1,1,1)
+    readonly property var _hostWindow: Window.window
+    readonly property var _tabBar: _hostWindow && "tabBar" in _hostWindow ? _hostWindow.tabBar : null
+    implicitWidth: parent ? parent.width : 0
+    implicitHeight: {
+        if (folded)
+            return barHeight
+        if (_hostWindow && "viewItems" in _hostWindow && _hostWindow.viewItems)
+            return _hostWindow.viewItems.height
+        return parent ? Math.max(0, parent.height - y) : 0
+    }
+    property color messageSurface: RibbonTheme.isDarkMode ? "black" : "white"
+    maskColor: folded ? "transparent" : control.messageSurface
     maskOpacity: 0
-    bottomLeftRadius: folded ? 0 : 5
+    bottomLeftRadius: folded ? 0 : RibbonTheme.metrics.controlRadius
     bottomRightRadius: bottomLeftRadius
-    leftPadding: Window.window.tabBar && folded ? Window.window.tabBar.modernMargin : 0
+    leftPadding: _tabBar && folded ? _tabBar.modernMargin : 0
     rightPadding: leftPadding
     enableEffect: !folded
     readonly property alias folded: folded_btn.checked
@@ -33,9 +42,13 @@ RibbonBlur {
     ListModel{
         id: messageModel
         onCountChanged: {
-            message_list.currentIndex = count ? count - 1 : 0
-            if(count === 0)
-                clearMessages()
+            // A zero-height list may wait for selection before creating rows.
+            // Coalesce bursts and read the latest count after the model update.
+            Qt.callLater(message_list.selectLatest)
+            if (!count) {
+                auto_scroll_btn_timer.stop()
+                folded_btn.checked = true
+            }
         }
     }
 
@@ -44,7 +57,8 @@ RibbonBlur {
         interval: control.animationTime * 2
         repeat: false
         onTriggered: {
-            message_list.positionViewAtIndex(message_list.currentIndex, ListView.Center)
+            if (message_list.currentIndex >= 0 && message_list.currentIndex < messageModel.count)
+                message_list.positionViewAtIndex(message_list.currentIndex, ListView.Center)
         }
     }
 
@@ -55,19 +69,28 @@ RibbonBlur {
             left: parent.left
             right: parent.right
         }
-        color: folded ? RibbonTheme.isDarkMode ? "black" : "white" : "transparent"
+        color: folded ? control.messageSurface : "transparent"
         height: control.implicitHeight - (folded ? handler.height : 0)
-        topLeftRadius: RibbonTheme.modernStyle && RibbonWindow.window.tabBar.folded ? 10 : 0
+        topLeftRadius: RibbonTheme.modernStyle && control._tabBar && control._tabBar.folded ? RibbonTheme.metrics.panelRadius : 0
         topRightRadius: topLeftRadius
-        bottomLeftRadius: RibbonTheme.modernStyle && folded ? 10 : 0
+        bottomLeftRadius: RibbonTheme.modernStyle && folded ? RibbonTheme.metrics.panelRadius : 0
         bottomRightRadius: bottomLeftRadius
         ListView{
             id: message_list
-            cacheBuffer: Math.abs(message_list.height * 2)
+            // A folded list only shows the selected row. Queuing extra
+            // delegates here races a clear during startup on Qt 5.
+            cacheBuffer: control.folded ? 0 : Math.abs(height * 2)
             interactive: !folded
             clip: true
             anchors.fill: parent
             model: messageModel
+            // Select after the view has processed the model change. During
+            // incubation the model can already have rows while the view has none.
+            onCountChanged: Qt.callLater(selectLatest)
+            function selectLatest() {
+                if (message_list.count === messageModel.count)
+                    message_list.currentIndex = message_list.count - 1
+            }
             delegate: Item{
                 id: item
                 implicitHeight: bar.contentHeight + (control.folded ? 0 : 10)
@@ -138,7 +161,10 @@ RibbonBlur {
                 interactive: !folded
             }
             onCurrentItemChanged: {
-                auto_scroll_btn_timer.restart()
+                if (currentItem && count)
+                    auto_scroll_btn_timer.restart()
+                else
+                    auto_scroll_btn_timer.stop()
             }
             Behavior on height {
                 NumberAnimation {
@@ -159,9 +185,9 @@ RibbonBlur {
         implicitHeight: folded ? 10 : 20
         implicitWidth: folded ? 100 : control.width
         visible: hover.hovered && messageModel.count > 1
-        bottomLeftRadius: folded ? 10 : 0
+        bottomLeftRadius: folded ? RibbonTheme.metrics.panelRadius : 0
         bottomRightRadius: bottomLeftRadius
-        color: RibbonTheme.isDarkMode ? Qt.rgba(0,0,0,1) : Qt.rgba(1,1,1,1)
+        color: control.messageSurface
         Behavior on color {
             ColorAnimation {
                 duration: control.animationTime
@@ -192,7 +218,7 @@ RibbonBlur {
                 rotation: checked ? 0 : 180
                 checked: true
                 tipText: checked ? qsTr("Show all messages") : qsTr("Hide all messages")
-                textColor: RibbonTheme.isDarkMode ? "white" : "black"
+                textColor: RibbonTheme.palette.ink
                 onClicked:{
                     auto_scroll_btn_timer.restart()
                 }
@@ -208,8 +234,9 @@ RibbonBlur {
     }
 
     Component.onCompleted: {
-        message_list.currentIndex = messageModel.count > 0 ? messageModel.count - 1 : 0
-        Window.window.messageBar = control
+        message_list.currentIndex = messageModel.count - 1
+        if (_hostWindow && "messageBar" in _hostWindow)
+            _hostWindow.messageBar = control
     }
 
     function showMessage(type, text, actionALabel, actionBLabel, externalURL,
@@ -236,6 +263,8 @@ RibbonBlur {
 
     function clearMessages(){
         folded_btn.checked = true
+        auto_scroll_btn_timer.stop()
+        message_list.currentIndex = -1
         messageModel.clear()
     }
 }

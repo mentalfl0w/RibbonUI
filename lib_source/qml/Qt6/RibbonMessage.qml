@@ -36,14 +36,15 @@ Rectangle{
             id: senderText
             text: bubble.senderText
             padding: bubble.padding
-            color: RibbonTheme.isDarkMode ? "white" : "black"
+            color: RibbonTheme.palette.ink
         }
         RibbonRectangle{
             id: bubble_bg
-            color: dataModel.recieved ? RibbonTheme.isDarkMode ? "#202020" : "#FFFFFF" : RibbonTheme.isDarkMode ? "#2F2F2F" : "#4397F7"
+            color: dataModel.recieved ? (RibbonTheme.isDarkMode ? "#202020" : "white")
+                                      : RibbonTheme.palette.messageSent
             height: message_layout.height + bubble.padding*2
             width: message_layout.width + bubble.padding*2
-            radius: 10
+            radius: RibbonTheme.metrics.panelRadius
             topLeftRadius: dataModel.recieved ? 2 : bubble.padding
             topRightRadius: !dataModel.recieved ? 2 : bubble.padding
             ColumnLayout{
