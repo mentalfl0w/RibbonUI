@@ -86,7 +86,7 @@ endif()
 
 # Set properties for QML files
 foreach(qmlfile ${qml_files})
-    string(REPLACE "${qml_prefix}" "" fixedfile ${qmlfile})
+    get_filename_component(fixedfile "${qmlfile}" NAME)
     set_source_files_properties(${qmlfile} PROPERTIES QT_RESOURCE_ALIAS ${fixedfile})
 endforeach(qmlfile)
 
@@ -113,6 +113,13 @@ if(QT_VERSION VERSION_LESS 6.0)
         PREFIX "/"
         FILES ${r_qm_files}
     )
+    # Qt5QMLPlugin only depends on the generator target. Refresh the staged
+    # translations on incremental builds when the .qm contents change.
+    foreach(qm_file IN LISTS qm_files)
+        file(RELATIVE_PATH staged_qm "${CMAKE_CURRENT_SOURCE_DIR}" "${qm_file}")
+        add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${staged_qm}"
+            APPEND DEPENDS "${qm_file}")
+    endforeach()
 else()
     qt6_create_translation(qm_files ${CMAKE_CURRENT_SOURCE_DIR} ${ts_files})
     foreach(qm_file ${qm_files})
@@ -130,7 +137,8 @@ qt_add_qml_module(${PROJECT_NAME}
     PLUGIN_TARGET ${PLUGIN_TARGET_NAME}
     OUTPUT_DIRECTORY ${RIBBONUI_QML_PLUGIN_DIRECTORY}
     URI ${PROJECT_NAME}
-    VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    # Keep the existing QML import contract independent of the C++ release.
+    VERSION 1.1
     QML_FILES ${qml_files}
     SOURCES ${source_files}
     RESOURCES resources/FluentSystemIcons-Resizable.ttf resources/imgs/icon.png
@@ -155,12 +163,10 @@ target_compile_definitions(${PROJECT_NAME}
 # Link required libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt::Quick
-    Qt::CorePrivate
-    Qt::QuickPrivate
-    Qt::QmlPrivate
 )
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
+    RibbonUI::Core
     QWindowKit::Quick
 )
 

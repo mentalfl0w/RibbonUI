@@ -78,21 +78,15 @@ bool RibbonLocalization::setCurrentLanguage(QString langName){
     return hasChanged;
 }
 
-bool RibbonLocalization::bindEngine(){
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-    QQmlApplicationEngine* &engine = getEngine();
-    engine = dynamic_cast<QQmlApplicationEngine*>(qmlEngine(this));
-#else
-    QQmlApplicationEngine *engine = dynamic_cast<QQmlApplicationEngine*>(qmlEngine(this));
-#endif
-    if(bindEngineBegin()){
-        QObject::connect(this, &RibbonLocalization::currentLanguageChanged, engine, [engine]() -> void {
-            engine->retranslate();
-        });
-        loadCurrentLanguage();
-        return true;
-    }
-    return false;
+bool RibbonLocalization::bindEngine()
+{
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine)
+        return false;
+    connect(this, &RibbonLocalization::currentLanguageChanged,
+            engine, &QQmlEngine::retranslate, Qt::UniqueConnection);
+    loadCurrentLanguage();
+    return true;
 }
 
 QList<QString> RibbonLocalization::languageList(){

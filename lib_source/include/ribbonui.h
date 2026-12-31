@@ -19,9 +19,12 @@ class RibbonUI : public QObject
 
     RIBBON_SINGLETON(RibbonUI)
 public:
+    // Standalone initialization is optional and must precede the application.
+    // Embedded hosts can register the types without changing global settings.
     RIBBONUI_API static void init();
     RIBBONUI_API static void registerTypes(const char *uri);
-    RIBBONUI_API Q_INVOKABLE void setTranslator(RibbonLocalization *translator = RibbonLocalization::getInstance());
+    RIBBONUI_API Q_INVOKABLE void setTranslator(RibbonLocalization *translator = nullptr);
+    Q_INVOKABLE void ensureTranslator();
     Q_INVOKABLE void initTranslator();
     bool autoLoadLanguage(){return _autoLoadLanguage;};
     void setAutoLoadLanguage(bool value);
@@ -35,7 +38,8 @@ private:
     explicit RibbonUI(QObject *parent = nullptr);
 private:
     bool bindEngine(){return bindEngineBegin();};
-    RibbonLocalization* _translator = nullptr;
+    RibbonLocalization *defaultTranslator();
+    QPointer<RibbonLocalization> _translator;
     bool _autoLoadLanguage = false;
 
 signals:

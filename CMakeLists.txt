@@ -39,6 +39,11 @@ if(NOT RIBBONUI_QML_PLUGIN_DIRECTORY)
 endif()
 
 if (RIBBONUI_BUILD_QWINDOWKIT)
+    # Recent Qt SDKs package private targets separately. Resolve them in the
+    # parent scope so QWindowKit's static link interface is also visible here.
+    if(QT_VERSION VERSION_GREATER_EQUAL "6.10")
+        find_package(Qt6 REQUIRED COMPONENTS CorePrivate GuiPrivate QuickPrivate)
+    endif()
     set(QWINDOWKIT_BUILD_STATIC ON)
     set(QWINDOWKIT_BUILD_EXAMPLES OFF)
     set(QWINDOWKIT_BUILD_QUICK ON)

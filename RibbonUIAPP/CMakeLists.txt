@@ -58,11 +58,11 @@ foreach(qmlfile ${qml_files})
 endforeach(qmlfile)
 
 # Configure version header
-set(__example_project_version "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
-string(TOUPPER ${PROJECT_NAME} __example_project_version)
-string(TOLOWER ${PROJECT_NAME} __example_project_version_lower)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../.cmake/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/${__example_project_version_lower}_version.h)
-list(APPEND source_files ${CMAKE_CURRENT_BINARY_DIR}/${__example_project_version_lower}_version.h)
+set(__ribbonui_project_version "${PROJECT_VERSION}")
+string(TOUPPER ${PROJECT_NAME} __ribbonui_project_name)
+string(TOLOWER ${PROJECT_NAME} __ribbonui_project_name_lower)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../.cmake/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/${__ribbonui_project_name_lower}_version.h)
+list(APPEND sources_files ${CMAKE_CURRENT_BINARY_DIR}/${__ribbonui_project_name_lower}_version.h)
 
 # Define the executable
 qt_add_executable(${PROJECT_NAME}
@@ -81,6 +81,13 @@ if(QT_VERSION VERSION_LESS 6.0)
         PREFIX "/"
         FILES ${r_qm_files}
     )
+    # Qt5QMLPlugin only depends on the generator target. Refresh the staged
+    # translations on incremental builds when the .qm contents change.
+    foreach(qm_file IN LISTS qm_files)
+        file(RELATIVE_PATH staged_qm "${CMAKE_CURRENT_SOURCE_DIR}" "${qm_file}")
+        add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${staged_qm}"
+            APPEND DEPENDS "${qm_file}")
+    endforeach()
 else()
     qt6_create_translation(qm_files ${CMAKE_CURRENT_SOURCE_DIR} ${ts_files})
     foreach(qm_file ${qm_files})
@@ -99,29 +106,31 @@ if (WIN32)
     set(app_icon_resource_windows ${CMAKE_BINARY_DIR}/win_app.rc)
     target_sources(${PROJECT_NAME} PRIVATE ${app_icon_resource_windows})
 
-    file(TO_CMAKE_PATH "/" PATH_SEPARATOR)
-    if(MSVC)
-        set(DLLPATH ${CMAKE_CURRENT_SOURCE_DIR}/../3rdparty/msvc/*.dll)
-    else()
-        set(DLLPATH ${CMAKE_CURRENT_SOURCE_DIR}/../3rdparty/mingw/*.dll)
+    # Keep the original deployment for the legacy SDKs. For 6.12 use the
+    # matching compiler runtime provided by windeployqt --compiler-runtime.
+    if(QT_VERSION VERSION_LESS "6.12")
+        if(MSVC)
+            set(runtime_dir msvc)
+        else()
+            set(runtime_dir mingw)
+        endif()
+        file(GLOB DLL_FILES "${CMAKE_CURRENT_SOURCE_DIR}/../3rdparty/${runtime_dir}/*.dll")
+        add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${DLL_FILES} ${output_dir}
+        )
     endif()
-    string(REPLACE "/" ${PATH_SEPARATOR} DLLPATH "${DLLPATH}")
-    file(GLOB DLL_FILES ${DLLPATH})
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${DLL_FILES}
-        ${output_dir}
-    )
 
     # macOS-specific settings
 elseif(APPLE)
     set(MACOSX_BUNDLE_GUI_IDENTIFIER ${PROJECT_DOMAIN})
     set(MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION})
-    set(MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+    set(MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
     set(MACOSX_BUNDLE_BUNDLE_NAME ${PROJECT_BUNDLE_NAME})
     set(MACOSX_BUNDLE_COPYRIGHT ${PROJECT_COPYRIGHT})
     set(MACOSX_BUNDLE_DEVELOPMENT_REGION "Chinese")
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version" FORCE)
+    if(QT_VERSION VERSION_LESS "6.12")
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum OS X deployment version" FORCE)
+    endif()
     set(MACOSX_BUNDLE_EXECUTABLE_NAME ${PROJECT_BUNDLE_NAME})
     set(MACOSX_BUNDLE_ICON_FILE AppIcon)
 
@@ -148,7 +157,8 @@ endif()
 # Define the QML module
 qt_add_qml_module(${PROJECT_NAME}
     URI ${PROJECT_NAME}
-    VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    # Keep the existing QML import contract independent of the C++ release.
+    VERSION 1.1
     RESOURCE_PREFIX "/qt/qml/"
     QML_FILES ${qml_files}
     SOURCES ${module_sources_files}

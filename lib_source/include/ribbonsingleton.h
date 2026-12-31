@@ -1,92 +1,79 @@
 #ifndef RIBBONSINGLETON_H
 #define RIBBONSINGLETON_H
 
+#include <QCoreApplication>
 #include <QObject>
-#include <QQmlApplicationEngine>
-#include <QMutex>
-#include <QTimer>
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-#include "ribbonui_version.h"
-#endif
+#include <QPointer>
+#include <QQmlEngine>
 
-#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-#define RIBBON_SINGLETON(X)                                                                     \
-public:                                                                                         \
-    static X* create (QQmlEngine *qmlEngine, QJSEngine *jsEngine){return getInstance();}        \
-    static X* getInstance(){                                                                    \
-        static QMutex mutex;                                                                    \
-        QMutexLocker locker(&mutex);                                                            \
-        static X *singleton = nullptr;                                                          \
-        if (!singleton || needRefresh) {                                                        \
-            needRefresh() = false;                                                              \
-            if(getTypeId() == -1 || !getEngine())                                               \
-                singleton = new X();                                                            \
-            else                                                                                \
-                singleton = getEngine()->singletonInstance<X *>(getTypeId());                   \
-        }                                                                                       \
-        return singleton;                                                                       \
-    };                                                                                          \
-    static void destroy(){                                                                      \
-        needRefresh() = true;                                                                   \
-        X::getInstance()->~X();                                                                 \
-    };                                                                                          \
-protected:                                                                                      \
-    static int getTypeId(){                                                                     \
-        static int typeId = -1;                                                                 \
-        if(typeId == -1){                                                                       \
-            QString version(RIBBONUI_VERSION);                                                  \
-            QStringList versionList = version.split('.');                                       \
-            typeId = qmlTypeId("RibbonUI", versionList[0].toInt(),                              \
-                        versionList[1].toInt(), staticMetaObject.className());                  \
-        }                                                                                       \
-        return typeId;                                                                          \
-    };                                                                                          \
-    static QQmlApplicationEngine*& getEngine(){                                                 \
-        static QQmlApplicationEngine* engine = nullptr;                                         \
-        return engine;                                                                          \
-    }                                                                                           \
-    static bool& needRefresh(){                                                                 \
-        static bool need = false;                                                               \
-        return need;                                                                            \
-    }                                                                                           \
-    bool bindEngineBegin(){                                                                     \
-        QQmlApplicationEngine* &engine = getEngine();                                           \
-        engine = dynamic_cast<QQmlApplicationEngine*>(qmlEngine(this));                         \
-        if (!engine){                                                                           \
-            dynamic_cast<X*>(this)->~X();                                                       \
-            return false;                                                                       \
-        }                                                                                       \
-        return true;                                                                            \
-    };                                                                                          \
-    void initialBind(){                                                                         \
-        QTimer::singleShot(1, this, &X::bindEngine);                                            \
-    };
-#else
-#define RIBBON_SINGLETON(X)                                                                     \
-public:                                                                                         \
-    static X* create (QQmlEngine *qmlEngine, QJSEngine *jsEngine){return getInstance();}        \
-    static X* getInstance(){                                                                    \
-        static QMutex mutex;                                                                    \
-        QMutexLocker locker(&mutex);                                                            \
-        static X *singleton = nullptr;                                                          \
-        if (!singleton) {                                                                       \
-            singleton = new X();                                                                \
-        }                                                                                       \
-        return singleton;                                                                       \
-    };                                                                                          \
-    static void destroy(){                                                                      \
-        X::getInstance()->~X();                                                                 \
-    };                                                                                          \
-protected:                                                                                      \
-    bool bindEngineBegin(){                                                             \
-        QQmlApplicationEngine *engine = dynamic_cast<QQmlApplicationEngine*>(qmlEngine(this));  \
-        if (!engine){                                                                           \
-            return false;                                                                       \
-        }                                                                                       \
-        return true;                                                                            \
-    };                                                                                          \
-    void initialBind(){QTimer::singleShot(1000, this, &X::bindEngine);};                    \
-private:                                                                                        \
+// QML owns each engine's singleton. A weak reference keeps the legacy C++
+// getter useful for a single engine without extending the engine's lifetime.
+// For multiple engines, use QQmlEngine::singletonInstance on the desired engine.
+template<typename T>
+struct RibbonSingletonState
+{
+    QPointer<T> managed;
+    QPointer<T> standalone;
+};
+
+#define RIBBON_SINGLETON(X)                                                                  \
+public:                                                                                      \
+    static X *create(QQmlEngine *engine, QJSEngine *)                                        \
+    {                                                                                        \
+        if (!engine)                                                                         \
+            return getInstance();                                                            \
+        auto &state = singletonState();                                                       \
+        X *item = state.standalone.data();                                                    \
+        if (item) {                                                                          \
+            state.standalone.clear();                                                        \
+            item->setParent(nullptr);                                                        \
+        } else {                                                                             \
+            item = new X;                                                                    \
+        }                                                                                    \
+        state.managed = item;                                                                \
+        if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))                                         \
+            queueEngineBinding(item);                                                        \
+        return item;                                                                         \
+    }                                                                                        \
+    static X *getInstance()                                                                  \
+    {                                                                                        \
+        auto &state = singletonState();                                                       \
+        if (state.managed)                                                                   \
+            return state.managed.data();                                                     \
+        if (!state.standalone) {                                                             \
+            state.standalone = new X;                                                        \
+            state.standalone->setParent(QCoreApplication::instance());                        \
+        }                                                                                    \
+        return state.standalone.data();                                                      \
+    }                                                                                        \
+    static void destroy()                                                                    \
+    {                                                                                        \
+        delete singletonState().standalone.data();                                           \
+    }                                                                                        \
+protected:                                                                                   \
+    static RibbonSingletonState<X> &singletonState()                                          \
+    {                                                                                        \
+        static thread_local RibbonSingletonState<X> state;                                   \
+        return state;                                                                        \
+    }                                                                                        \
+    static void queueEngineBinding(X *item)                                                  \
+    {                                                                                        \
+        QMetaObject::invokeMethod(item, [item]() {                                           \
+            if (!qmlEngine(item))                                                            \
+                return;                                                                      \
+            if (item->metaObject() == &X::staticMetaObject)                                  \
+                singletonState().managed = item;                                             \
+            item->bindEngine();                                                              \
+        }, Qt::QueuedConnection);                                                            \
+    }                                                                                        \
+    bool bindEngineBegin() const { return qmlEngine(this) != nullptr; }                       \
+    void initialBind()                                                                       \
+    {                                                                                        \
+        /* Qt 5's generated registrar calls the public constructor, not create(). */          \
+        if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))                                          \
+            queueEngineBinding(this);                                                        \
+    }                                                                                        \
+private:                                                                                     \
     Q_DISABLE_COPY_MOVE(X)
-#endif
+
 #endif // RIBBONSINGLETON_H

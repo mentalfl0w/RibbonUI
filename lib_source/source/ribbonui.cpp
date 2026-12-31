@@ -13,23 +13,25 @@ RibbonUI::RibbonUI(QObject *parent)
     _version = RIBBONUI_VERSION;
     _qtVersion = QString(qVersion()).replace('.',"").toInt();
     _isWin11 = QOperatingSystemVersion::current() >= QOperatingSystemVersion(QOperatingSystemVersion::Windows, 10, 0, 22000);
-    _translator = RibbonLocalization::getInstance();
     initialBind();
 }
 
 void RibbonUI::init()
 {
+    if (QCoreApplication::instance())
+        return;
+    if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
 #else
-    qputenv("QT_QUICK_CONTROLS_STYLE", "Default");
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Default");
 #endif
-#ifdef Q_OS_WIN
-    qputenv("QSG_RHI_BACKEND", "opengl");
-#endif
+    }
+    // Let Qt or the host choose the graphics API, including on Windows.
     QQuickWindow::setDefaultAlphaBuffer(true);
-    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
-        Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+    if (!qEnvironmentVariableIsSet("QT_SCALE_FACTOR_ROUNDING_POLICY"))
+        QGuiApplication::setHighDpiScaleFactorRoundingPolicy(
+            Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 }
 
 void RibbonUI::registerTypes(const char *uri)
@@ -38,14 +40,40 @@ void RibbonUI::registerTypes(const char *uri)
     QWK::registerTypes(nullptr);
 }
 
-void RibbonUI::setTranslator(RibbonLocalization *translator){
-    _translator->enabled(false);
+RibbonLocalization *RibbonUI::defaultTranslator()
+{
+    if (auto *engine = qmlEngine(this)) {
+        const int id = qmlTypeId("RibbonUI", 1, 1, "RibbonLocalization");
+        if (id >= 0) {
+            if (auto *translator = engine->singletonInstance<RibbonLocalization *>(id))
+                return translator;
+        }
+    }
+    return RibbonLocalization::getInstance();
+}
+
+void RibbonUI::setTranslator(RibbonLocalization *translator)
+{
+    if (!translator)
+        translator = defaultTranslator();
+    if (_translator && _translator != translator)
+        _translator->enabled(false);
     _translator = translator;
-    _translator->enabled(true);
+    if (!_translator->enabled())
+        _translator->enabled(true);
     initTranslator();
 }
 
+// Opening another RibbonWindow must not displace the application's translator.
+void RibbonUI::ensureTranslator()
+{
+    if (!_translator)
+        setTranslator();
+}
+
 void RibbonUI::initTranslator(){
+    if (!_translator)
+        _translator = defaultTranslator();
     QDir dir(":/i18n");
     QStringList filters;
     filters<<"*.qm";
@@ -75,8 +103,11 @@ void RibbonUI::initTranslator(){
 }
 
 void RibbonUI::setAutoLoadLanguage(bool value){
+    if (_autoLoadLanguage == value)
+        return;
     _autoLoadLanguage = value;
     initTranslator();
+    emit autoLoadLanguageChanged();
 }
 
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))

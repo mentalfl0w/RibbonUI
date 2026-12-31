@@ -2,6 +2,7 @@
 #define RIBBONCONFIG_H
 
 #include <QVariant>
+#include <QMutex>
 #include <QSettings>
 #include "definitions.h"
 #include "ribbonsingleton.h"
