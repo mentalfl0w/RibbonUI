@@ -1,0 +1,101 @@
+name: RibbonUI checks
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**/*.md', 'pictures/**']
+  pull_request:
+    paths-ignore: ['**/*.md', 'pictures/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux Release / Qt ${{ matrix.qt }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - qt: '5.15.2'
+            arch: gcc_64
+            modules: ''
+            style: Default
+          - qt: '6.12.1'
+            arch: linux_gcc_64
+            modules: qt5compat qtshadertools qtimageformats
+            style: Basic
+    env:
+      IMPORT_ROOT: ${{ github.workspace }}/build/qml
+      QT_VERSION: ${{ matrix.qt }}
+      CMAKE_BUILD_PARALLEL_LEVEL: '3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build and display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb xauth libgl1-mesa-dev libgl1-mesa-dri \
+            libxkbcommon-x11-dev libxcb-cursor0 libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-keysyms1-dev libxcb-randr0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxcb-xinerama0-dev libxcb-sync-dev libxcb-render-util0-dev libxcb-shm0-dev
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ matrix.qt }}
+          arch: ${{ matrix.arch }}
+          modules: ${{ matrix.modules }}
+          aqtversion: '==3.3.0'
+      - name: Build shared plugin, original demo and test programs
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          configure() {
+            cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+              -DQT_DIR="$QT_ROOT_DIR/lib/cmake/Qt${QT_VERSION%%.*}" "$@"
+          }
+          configure -S . -B build -DRIBBONUI_QML_PLUGIN_DIRECTORY="$IMPORT_ROOT/RibbonUI" \
+            -DRIBBONUI_BUILD_STATIC_LIB=OFF -DRIBBONUI_BUILD_EXAMPLES=ON
+          cmake --build build
+          test -x build/app/release/RibbonUI-APP
+          test -f "$IMPORT_ROOT/RibbonUI/qmldir"
+          configure -S core -B build/corechecks -DBUILD_TESTING=ON
+          cmake --build build/corechecks
+          ctest --test-dir build/corechecks --no-tests=error --output-on-failure
+          for src in tests/renderchecks tests/widgetchecks examples/WidgetHost; do
+            configure -S "$src" -B "build/${src##*/}" -DRIBBONUI_IMPORT_ROOT="$IMPORT_ROOT"
+            cmake --build "build/${src##*/}"
+          done
+      - name: Exercise Qt Quick and Widgets under Xvfb
+        env:
+          QT_QPA_PLATFORM: xcb
+          QT_QUICK_CONTROLS_STYLE: ${{ matrix.style }}
+          QSG_RENDER_LOOP: basic
+          QSG_RHI_BACKEND: opengl
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          QT_SCALE_FACTOR: '1'
+        run: |
+          export LD_LIBRARY_PATH="$IMPORT_ROOT/RibbonUI:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
+          export QT_PLUGIN_PATH="$QT_ROOT_DIR/plugins"
+          export QML_IMPORT_PATH="$IMPORT_ROOT:$QT_ROOT_DIR/qml"
+          export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash -eu <<'CHECKS'
+          run_qml() {
+            "$QT_ROOT_DIR/bin/qmltestrunner" -import "$IMPORT_ROOT" -input "tests/$1"
+          }
+          QT_QUICK_BACKEND=software run_qml controlchecks
+          if [[ "$QT_VERSION" == 6.* ]]; then
+            QT_QUICK_BACKEND=software run_qml qt6checks
+          fi
+          run_qml tablechecks
+          for scale in 1 1.5; do
+            QT_SCALE_FACTOR="$scale" build/renderchecks/ribbon_renderchecks "$IMPORT_ROOT"
+          done
+          build/widgetchecks/ribbon_widgetchecks "$IMPORT_ROOT"
+          build/WidgetHost/ribbon_widgethost --smoke build/light.png
+          build/WidgetHost/ribbon_widgethost --dark --smoke build/dark.png
+          CHECKS
