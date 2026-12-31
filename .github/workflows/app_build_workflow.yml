@@ -199,7 +199,8 @@ jobs:
       - name: package
         run: |
           convert 'RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
-          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml"
+          # The static plugin embeds its QML. Scan the library's imports as well as the demo.
+          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml/Qt6:$GITHUB_WORKSPACE/lib_source/qml/Qt6"
           export QMAKE="$QT_ROOT_DIR/bin/qmake"
           linuxdeploy-x86_64.AppImage --plugin=qt --output=appimage --create-desktop-file \
             --icon-file="$APP_NAME.png" --executable="build/app/release/$APP_NAME" \
@@ -267,7 +268,8 @@ jobs:
       - name: package
         run: |
           convert 'RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
-          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml"
+          # The static plugin embeds its QML. Scan the library's imports as well as the demo.
+          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml/Qt6:$GITHUB_WORKSPACE/lib_source/qml/Qt6"
           export QMAKE="$QT_ROOT_DIR/bin/qmake"
           linuxdeploy-x86_64.AppImage --plugin=qt --output=appimage --create-desktop-file \
             --icon-file="$APP_NAME.png" --executable="build/app/release/$APP_NAME" \
