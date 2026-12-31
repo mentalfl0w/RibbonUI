@@ -13,6 +13,7 @@ Item{
     property alias readOnly: textedit.readOnly
     property int maxHeight: 80
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     signal commit()
     width: 150
     height: Math.min(flickview.contentHeight, maxHeight)
@@ -32,18 +33,18 @@ Item{
             property int iconSource
             property bool showClearBtn: true
             focus: true
-            color: isDarkMode ? "white" : "black"
+            color: control.ribbonColors.ink
             padding: 5
             leftPadding: icon.visible ? icon.contentWidth + padding*2 : padding
             rightPadding: clearBtn.visible ? clearBtn.width + padding*2 : padding
             placeholderText: qsTr("Please input:")
-            placeholderTextColor: isDarkMode ? Qt.rgba(255,255,255,0.5) : Qt.rgba(0,0,0,0.5)
+            placeholderTextColor: control.isDarkMode ? Qt.rgba(1, 1, 1, 0.5) : Qt.rgba(0, 0, 0, 0.5)
             selectByMouse: true
-            selectionColor: isDarkMode ? "#4F5E7F" : "#BECDE8"
-            selectedTextColor: isDarkMode ? "white" : "black"
+            selectionColor: control.ribbonColors.selection
+            selectedTextColor: control.ribbonColors.ink
             wrapMode: Text.WrapAnywhere
             renderType: RibbonTheme.nativeText ? TextArea.NativeRendering : TextArea.QtRendering
-            opacity: enabled ? 1.0 : 0.3
+            opacity: enabled ? 1 : 0.3
 
             signal commit()
             onCommit: {
@@ -52,11 +53,12 @@ Item{
             }
             background: Rectangle{
                 id:bg
-                radius: 4
-                color: isDarkMode ? "#383838" : "#FFFFFF"
-                border.color: textedit.cursorVisible ? isDarkMode ? "#869CCD" : "#486495" : isDarkMode ? "#5E5F5E" : "#B9B9B8"
+                radius: RibbonTheme.metrics.fieldRadius
+                color: control.ribbonColors.field
+                border.color: textedit.activeFocus ? control.ribbonColors.fieldFocus
+                              : textedit.hovered ? control.ribbonColors.mark : control.ribbonColors.fieldStroke
                 border.width: 1
-                Behavior on color {
+                Behavior on border.color {
                     ColorAnimation {
                         duration: 60
                         easing.type: Easing.OutSine
@@ -69,12 +71,23 @@ Item{
                 anchors.fill: parent
                 cursorShape: Qt.IBeamCursor
                 acceptedButtons: Qt.RightButton
-                onClicked: textedit.echoMode !== TextInput.Password && menu.popup()
                 focus: true
-            }
-            RibbonTextBoxMenu{
-                id:menu
-                inputItem: textedit
+                property var textMenu: null
+                onClicked: {
+                    if (!textMenu)
+                        textMenu = menuFactory.createObject(textedit)
+                    if (textMenu)
+                        textMenu.popup()
+                }
+                Component {
+                    id: menuFactory
+                    RibbonTextBoxMenu {
+                        objectName: "ribbonTextMenu"
+                        parent: textedit
+                        inputItem: textedit
+                        isDarkMode: control.isDarkMode
+                    }
+                }
             }
         }
     }
@@ -88,7 +101,7 @@ Item{
         iconSource: textedit.iconSource
         iconSize: 26 - textedit.padding
         visible: iconSource
-        color: isDarkMode ? "white" : "black"
+        color: control.ribbonColors.ink
         Behavior on color {
             ColorAnimation {
                 duration: 60
@@ -104,12 +117,13 @@ Item{
             verticalCenter: parent.verticalCenter
         }
         showBg: false
-        showHoveredBg: false
+        focusPolicy: Qt.NoFocus
+        isDarkMode: control.isDarkMode
         tipText: qsTr("Clear")
         iconSource: RibbonIcons.Dismiss
         height: 26 - textedit.padding
         width: height
-        visible: textedit.text&&showClearBtn&&textedit.cursorVisible
+        visible: textedit.text.length > 0 && control.showClearBtn && !textedit.readOnly && textedit.activeFocus
         onClicked: textedit.clear()
     }
 }

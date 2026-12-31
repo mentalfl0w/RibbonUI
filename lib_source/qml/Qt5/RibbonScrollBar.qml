@@ -21,8 +21,7 @@ ScrollBar {
         implicitHeight: control.hovered || control.pressed ? 8 : 4
         visible: control.size < 1.0
         radius: width / 2
-        color: RibbonTheme.isDarkMode ? hover_handler.hovered ? '#D6D6D6' : hover_handler.hovered && control.pressed ? '#E5E5E5' : '#999999'
-        : hover_handler.hovered ? '#424242' : hover_handler.hovered && control.pressed ? '#333333' : '#707070'
+        color: control.pressed ? RibbonTheme.palette.scrollPressed : hover_handler.hovered ? RibbonTheme.palette.scrollHover : RibbonTheme.palette.scrollThumb
         opacity: 0.0
 
         states: State {
@@ -67,7 +66,7 @@ ScrollBar {
     background: Rectangle{
         implicitWidth: control.hovered || control.pressed ? 18 : 0
         implicitHeight: control.hovered || control.pressed ? 18 : 0
-        color: RibbonTheme.isDarkMode ? '#141414' : '#F5F5F5'
+        color: RibbonTheme.palette.scrollTrack
         opacity: 0.0
         radius: implicitWidth / 2
         visible: control.contentItem.visible
@@ -91,85 +90,50 @@ ScrollBar {
                 }
             }
         ]
+    }
 
-        RibbonButton{
-            id: decrease_btn
-            width: control.vertical ? control.contentItem.width : control.contentItem.height
-            height: width
-            showBg: false
-            showHoveredBg: false
-            iconSource: control.vertical ? RibbonIcons.CaretUp : RibbonIcons.CaretLeft
-            onClicked: control.decrease()
-            Component.onCompleted: setup()
-            ribbonIcon.filled: true
-            ribbonIcon.iconSize: 15
-            ribbonIcon.color: RibbonTheme.isDarkMode ? hovered ? '#D6D6D6' : pressed ? '#E5E5E5' : '#999999'
-            : hovered ? '#424242' : pressed ? '#333333' : '#707070'
-            Connections{
-                target: control
-                function onVerticalChanged(){
-                    setup()
-                }
-            }
-            function setup()
-            {
-                if (control.vertical)
-                {
-                    anchors.top = parent.top
-                    anchors.left = undefined
-                    anchors.topMargin = 5
-                    anchors.leftMargin = 0
-                    anchors.horizontalCenter = parent.horizontalCenter
-                }
-                else
-                {
-                    anchors.left = parent.left
-                    anchors.top = undefined
-                    anchors.leftMargin = 5
-                    anchors.topMargin = 0
-                    anchors.verticalCenter = parent.verticalCenter
-                }
-            }
+    // Avoid reaching through a deferred Button.contentItem alias during incubation.
+    AbstractButton {
+        id: decreaseButton
+        objectName: "scrollDecrease"
+        z: 1
+        opacity: control.background.opacity
+        visible: control.background.visible && opacity > 0
+        hoverEnabled: true
+        focusPolicy: Qt.NoFocus
+        width: 18
+        height: 18
+        padding: 0
+        x: control.vertical ? (parent.width - width) / 2 : 0
+        y: control.vertical ? 0 : (parent.height - height) / 2
+        onClicked: control.decrease()
+        contentItem: RibbonIcon {
+            iconSize: 15
+            iconSource: control.vertical ? RibbonIcons_Filled.CaretUp : RibbonIcons_Filled.CaretLeft
+            color: decreaseButton.down ? RibbonTheme.palette.scrollPressed
+                  : decreaseButton.hovered ? RibbonTheme.palette.scrollHover : RibbonTheme.palette.scrollThumb
         }
+    }
 
-        RibbonButton{
-            id: increase_btn
-            width: control.vertical ? control.contentItem.width : control.contentItem.height
-            height: width
-            showBg: false
-            showHoveredBg: false
-            iconSource: control.vertical ? RibbonIcons.CaretDown : RibbonIcons.CaretRight
-            onClicked: control.increase()
-            Component.onCompleted: setup()
-            ribbonIcon.filled: true
-            ribbonIcon.iconSize: 15
-            ribbonIcon.color: RibbonTheme.isDarkMode ? hovered ? '#D6D6D6' : pressed ? '#E5E5E5' : '#999999'
-            : hovered ? '#424242' : pressed ? '#333333' : '#707070'
-            Connections{
-                target: control
-                function onVerticalChanged(){
-                    setup()
-                }
-            }
-            function setup()
-            {
-                if (control.vertical)
-                {
-                    anchors.bottom = parent.bottom
-                    anchors.right = undefined
-                    anchors.bottomMargin = 5
-                    anchors.rightMargin = 0
-                    anchors.horizontalCenter = parent.horizontalCenter
-                }
-                else
-                {
-                    anchors.right = parent.right
-                    anchors.bottom = undefined
-                    anchors.rightMargin = 5
-                    anchors.bottomMargin = 0
-                    anchors.verticalCenter = parent.verticalCenter
-                }
-            }
+    AbstractButton {
+        id: increaseButton
+        objectName: "scrollIncrease"
+        z: 1
+        opacity: control.background.opacity
+        visible: control.background.visible && opacity > 0
+        hoverEnabled: true
+        focusPolicy: Qt.NoFocus
+        width: 18
+        height: 18
+        padding: 0
+        x: control.vertical ? (parent.width - width) / 2 : parent.width - width
+        y: control.vertical ? parent.height - height : (parent.height - height) / 2
+        onClicked: control.increase()
+        contentItem: RibbonIcon {
+            iconSize: 15
+            iconSource: control.vertical ? RibbonIcons_Filled.CaretDown : RibbonIcons_Filled.CaretRight
+            color: increaseButton.down ? RibbonTheme.palette.scrollPressed
+                  : increaseButton.hovered ? RibbonTheme.palette.scrollHover : RibbonTheme.palette.scrollThumb
         }
     }
 

@@ -5,6 +5,7 @@ import RibbonUI
 ComboBox {
     id: control
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property int iconSource
     property int componentWidth: 150
     property int componentHeight:20
@@ -19,7 +20,8 @@ ComboBox {
     rightPadding: padding + (control.mirrored || !indicator || !indicator.visible ? 0 : indicator.width + spacing)
     font.pixelSize: 13
 
-    opacity: enabled ? 1.0 : 0.3
+    hoverEnabled: true
+    opacity: enabled ? 1 : 0.3
 
     delegate: ItemDelegate {
         id: item
@@ -30,20 +32,21 @@ ComboBox {
         palette.highlightedText: control.palette.highlightedText
         highlighted: control.highlightedIndex === index
         hoverEnabled: control.hoverEnabled
+        readonly property bool showHighlight: down || highlighted || visualFocus
         contentItem: RibbonText{
             id:label
             viewOnly: true
             text: item.text
             font.pixelSize: control.font.pixelSize
             font.weight: control.currentIndex === index ? Font.DemiBold : Font.Normal
-            color: isDarkMode ? "white" : highlighted ? "white" : "black"
+            color: item.showHighlight ? "white" : control.ribbonColors.ink
         }
         background: Rectangle{
             implicitWidth: item.width - 10
             implicitHeight: label.contentHeight + 14
-            color: !isDarkMode ? "#506BBD" : "#2A4299"
-            visible: down || highlighted || visualFocus
-            radius: 4
+            color: control.ribbonColors.menuHighlight
+            visible: item.showHighlight
+            radius: RibbonTheme.metrics.fieldRadius
         }
     }
 
@@ -54,7 +57,7 @@ ComboBox {
         iconSize: 15
         iconSource: RibbonIcons.ChevronDown
         rotation: control.down ? 180 : 0
-        color: isDarkMode ? "white" : "black"
+        color: control.ribbonColors.ink
 
         Behavior on rotation {
             NumberAnimation{
@@ -71,6 +74,7 @@ ComboBox {
     }
 
     contentItem: RibbonLineEdit {
+        isDarkMode: control.isDarkMode
         id: edit
         leftPadding: (!control.mirrored ? 12 : control.editable && activeFocus ? 3 : 1) + (icon.visible ? icon.contentWidth + padding*2 : 0)
         rightPadding: (control.mirrored ? 12 : control.editable && activeFocus ? 3 : 1) + (clearBtn.visible ? clearBtn.width + padding*2 : 0)
@@ -90,9 +94,9 @@ ComboBox {
         opacity: 1
 
         font: control.font
-        color: isDarkMode ? "white" : "black"
-        selectionColor: isDarkMode ? "#4F5E7F" : "#BECDE8"
-        selectedTextColor: isDarkMode ? "white" : "black"
+        color: control.ribbonColors.ink
+        selectionColor: control.ribbonColors.selection
+        selectedTextColor: control.ribbonColors.ink
         verticalAlignment: Text.AlignVCenter
 
         iconSource: control.iconSource
@@ -103,7 +107,7 @@ ComboBox {
 
         background: Rectangle{
             visible: control.enabled && control.editable && !control.flat
-            radius: 4
+            radius: RibbonTheme.metrics.fieldRadius
             implicitHeight: control.componentHeight
             implicitWidth: control.componentWidth-10
             color: "transparent"
@@ -119,31 +123,31 @@ ComboBox {
     background: Rectangle {
         implicitWidth: control.componentWidth
         implicitHeight: control.componentHeight
-        radius: 4
-        color: {
-            color: {
-                if (control.down)
-                    return isDarkMode ? "#858585" : "#C9CACA"
-                if (control.hovered)
-                    return isDarkMode ? "#5A5B5A" : "#E4E4E4"
-                return isDarkMode ? "#383838" : "#FFFFFF"
-            }
-        }
+        radius: RibbonTheme.metrics.fieldRadius
+        color: control.down ? (control.isDarkMode ? "#858585" : "#C9CACA")
+                            : control.hovered ? (control.isDarkMode ? "#5A5B5A" : "#E4E4E4")
+                                              : control.ribbonColors.field
         RibbonRectangle{
-            color: isDarkMode ? "#383838" : "#FFFFFF"
+            color: control.ribbonColors.field
             anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.leftMargin: parent.border.width
-            radius: parent.radius
-            topRightRadius: 0
-            bottomRightRadius: 0
+            anchors.left: control.mirrored ? undefined : parent.left
+            anchors.right: control.mirrored ? parent.right : undefined
+            anchors.margins: parent.border.width
+            clipToRadius: false
+            radius: Math.max(0, parent.radius - parent.border.width)
+            topLeftRadius: control.mirrored ? 0 : radius
+            bottomLeftRadius: topLeftRadius
+            topRightRadius: control.mirrored ? radius : 0
+            bottomRightRadius: topRightRadius
             width: parent.width - parent.border.width * 2 - indicator.width
             height: parent.height - parent.border.width * 2
         }
 
-        border.color: edit.cursorVisible ? isDarkMode ? "#869CCD" : "#486495" : isDarkMode ? "#5E5F5E" : "#B9B9B8"
+        border.color: control.activeFocus || edit.activeFocus || control.down ? control.ribbonColors.fieldFocus
+                      : control.hovered ? control.ribbonColors.mark : control.ribbonColors.fieldStroke
+        Behavior on border.color { ColorAnimation { duration: 65 } }
         border.width: 1
-        visible: !control.flat || control.down
+        visible: !control.flat || control.down || control.visualFocus || control.hovered
     }
 
     popup: Popup {
@@ -169,9 +173,12 @@ ComboBox {
         }
 
         background: RibbonBlur{
-            radius: 5
+            enableEffect: false
+            clipToRadius: false
+            radius: RibbonTheme.metrics.controlRadius
             maskOpacity: 1
-            maskBorderColor: RibbonTheme.isDarkMode ? "#5C5D5D" : "#B5B4B5"
+            maskBorderColor: control.ribbonColors.classicBorder
+            maskColor: RibbonTheme.modernStyle ? control.ribbonColors.blurTint : control.ribbonColors.classicBlurTint
             maskBorderWidth: 1
         }
 

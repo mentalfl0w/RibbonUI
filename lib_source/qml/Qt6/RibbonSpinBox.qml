@@ -5,6 +5,7 @@ import RibbonUI
 SpinBox {
     id: control
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property int iconSource
 
     font.pixelSize: 13
@@ -15,14 +16,12 @@ SpinBox {
                     + topInset + bottomInset
 
     spacing: 2
-
-
-    // Push the background right to make room for the indicators
-    rightInset: up.implicitIndicatorWidth + spacing
+    hoverEnabled: true
+    rightInset: 0
 
     leftPadding: 0
     topPadding: 0
-    rightPadding: 0
+    rightPadding: up.indicator.width + 2
     bottomPadding: 0
 
 
@@ -33,11 +32,12 @@ SpinBox {
     }
 
     contentItem: RibbonLineEdit {
+        isDarkMode: control.isDarkMode
         text: control.displayText
         font: control.font
-        color: isDarkMode ? "white" : "black"
-        selectionColor: isDarkMode ? "#4F5E7F" : "#BECDE8"
-        selectedTextColor: isDarkMode ? "white" : "black"
+        color: control.ribbonColors.ink
+        selectionColor: control.ribbonColors.selection
+        selectedTextColor: control.ribbonColors.ink
         horizontalAlignment: Qt.AlignLeft
         verticalAlignment: Qt.AlignVCenter
         iconSource: control.iconSource
@@ -46,55 +46,61 @@ SpinBox {
         topPadding: 2
         bottomPadding: 2
         leftPadding: icon.visible ? icon.contentWidth + padding*2 : 10
-        rightPadding: (clearBtn.visible ? clearBtn.width + padding*2 : 10) + up.indicator.width
+        rightPadding: clearBtn.visible ? clearBtn.width + padding * 2 : 3
+        background: Item {}
 
+        showClearBtn: control.editable
         readOnly: !control.editable
         validator: control.validator
         inputMethodHints: control.inputMethodHints
     }
 
-    up.indicator: RibbonButton{
+    // SpinBox owns the two hit targets, keyboard step and auto-repeat.
+    up.indicator: Rectangle {
         z: 1
-        x: parent.width - width
-        y: (parent.height / 2) - height + 2
-        implicitWidth: 20 - 2
-        implicitHeight: 12 - 2
-        iconSource: RibbonIcons.ChevronUp
-        ribbonIcon.iconSize: 10
-        showBg: false
-        showTooltip: false
-        onHoveredChanged: control.up.hovered = hovered
-        onPressedChanged: control.up.pressed = pressed
-        onClicked: increase()
+        implicitWidth: 18
+        implicitHeight: 10
+        width: implicitWidth
+        height: Math.max(0, Math.floor(control.height / 2) - 1)
+        x: control.width - width - 1
+        y: 1
+        radius: Math.min(RibbonTheme.metrics.splitRadius, height / 2)
+        color: !enabled ? "transparent" : control.up.pressed ? control.ribbonColors.flatPressed
+                        : control.up.hovered ? control.ribbonColors.flatHover : "transparent"
+        RibbonIcon {
+            anchors.centerIn: parent
+            iconSource: RibbonIcons.ChevronUp
+            iconSize: 10
+            color: parent.enabled ? control.ribbonColors.ink : control.ribbonColors.disabled
+        }
     }
 
-    down.indicator: RibbonButton{
-        z:1
-        x: parent.width - width
-        y: (parent.height / 2) - height - 1 + up.indicator.height
-        implicitWidth: 20 - 2
-        implicitHeight: 12 - 2
-        iconSource: RibbonIcons.ChevronDown
-        ribbonIcon.iconSize: 10
-        showBg: false
-        showTooltip: false
-        onHoveredChanged: control.down.hovered = hovered
-        onPressedChanged: control.down.pressed = pressed
-        onClicked: decrease()
+    down.indicator: Rectangle {
+        z: 1
+        implicitWidth: 18
+        implicitHeight: 10
+        width: implicitWidth
+        height: Math.max(0, control.height - y - 1)
+        x: control.width - width - 1
+        y: Math.floor(control.height / 2)
+        radius: Math.min(RibbonTheme.metrics.splitRadius, height / 2)
+        color: !enabled ? "transparent" : control.down.pressed ? control.ribbonColors.flatPressed
+                        : control.down.hovered ? control.ribbonColors.flatHover : "transparent"
+        RibbonIcon {
+            anchors.centerIn: parent
+            iconSource: RibbonIcons.ChevronDown
+            iconSize: 10
+            color: parent.enabled ? control.ribbonColors.ink : control.ribbonColors.disabled
+        }
     }
 
     background: Rectangle {
+        radius: RibbonTheme.metrics.fieldRadius
+        color: control.ribbonColors.field
+        border.width: 1
+        border.color: control.activeFocus ? control.ribbonColors.fieldFocus
+                      : control.hovered ? control.ribbonColors.mark : control.ribbonColors.fieldStroke
         implicitWidth: 80
         implicitHeight: 25
-        radius: 4
-        color: {
-            color: {
-                if (control.down)
-                    return isDarkMode ? "#858585" : "#C9CACA"
-                if (control.hovered)
-                    return isDarkMode ? "#5A5B5A" : "#E4E4E4"
-                return isDarkMode ? "#383838" : "#FFFFFF"
-            }
-        }
     }
 }

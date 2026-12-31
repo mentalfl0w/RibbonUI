@@ -1,13 +1,14 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.11
-import QtGraphicalEffects 1.15
 import RibbonUI 1.1
 
 Item {
     id: control
     height: horizontal ? container.implicitHeight : container.implicitWidth
-    width: horizontal ? container.implicitWidth : showButton ? Math.max(container.implicitHeight,subtract_button.width,add_button.width) : container.implicitHeight
+    width: horizontal ? container.implicitWidth
+                      : showButton ? Math.max(container.implicitHeight, subtract_button.width, add_button.width)
+                                   : container.implicitHeight
+
     property bool showTooltip: true
     property bool showFilledColor: true
     property bool showButton: true
@@ -16,155 +17,167 @@ Item {
     property int slideHeight: 4
     property alias value: slide.value
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
 
-    Item{
+    Item {
         id: container
         anchors.centerIn: parent
         implicitHeight: slide.implicitHeight
         implicitWidth: slide.implicitWidth + add_button.width + subtract_button.width
-        rotation: horizontal ? 0 : -90
-        RibbonButton{
+        rotation: control.horizontal ? 0 : -90
+
+        RibbonButton {
             id: add_button
-            anchors{
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            height: parent.height -3
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height - 3
             iconSource: RibbonIcons.Add
             iconSourceFilled: RibbonIcons_Filled.Add
             showBg: false
             showTooltip: false
             showHoveredBg: false
-            rotation: horizontal ? 0 : 90
-            visible: showButton
-            enabled: slide.value !== 100
-            textColor: isDarkMode ? "white" : "black"
+            isDarkMode: control.isDarkMode
+            rotation: control.horizontal ? 0 : 90
+            visible: control.showButton
+            enabled: slide.value < slide.to
+            hoverEnabled: true
+            textColorReverse: false
+            textColor: hovered || down ? control.ribbonColors.accent : control.ribbonColors.ink
             opacity: enabled ? 1 : 0.2
-            onClicked:
-            {
-                tooltip.show(slide.value,1000)
+            scale: down ? 0.92 : 1
+            onClicked: {
                 slide.increase()
-            }
-            Behavior on textColor {
-                ColorAnimation {
-                    duration: 60
-                    easing.type: Easing.OutSine
-                }
+                if (control.showTooltip)
+                    tooltip.show(String(slide.value), 1000)
             }
         }
 
-        RibbonButton{
+        RibbonButton {
             id: subtract_button
-            anchors{
-                left: parent.left
-                verticalCenter: parent.verticalCenter
-            }
-            height: parent.height -3
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height - 3
+            iconSource: RibbonIcons.Subtract
+            iconSourceFilled: RibbonIcons_Filled.Subtract
             showBg: false
             showTooltip: false
             showHoveredBg: false
-            iconSource: RibbonIcons.Subtract
-            iconSourceFilled: RibbonIcons_Filled.Subtract
-            rotation: horizontal ? 0 : 90
-            visible: showButton
-            textColor: isDarkMode ? "white" : "black"
+            isDarkMode: control.isDarkMode
+            rotation: control.horizontal ? 0 : 90
+            visible: control.showButton
+            enabled: slide.value > slide.from
+            hoverEnabled: true
+            textColorReverse: false
+            textColor: hovered || down ? control.ribbonColors.accent : control.ribbonColors.ink
             opacity: enabled ? 1 : 0.2
-            enabled: slide.value !== 0
-            onClicked:
-            {
-                tooltip.show(slide.value,1000)
+            scale: down ? 0.92 : 1
+            onClicked: {
                 slide.decrease()
-            }
-            Behavior on textColor {
-                ColorAnimation {
-                    duration: 60
-                    easing.type: Easing.OutSine
-                }
+                if (control.showTooltip)
+                    tooltip.show(String(slide.value), 1000)
             }
         }
 
+        // The container handles vertical orientation. Keep all positions in slider coordinates.
         Slider {
             id: slide
             to: 100
             stepSize: 1
-            anchors{
+            hoverEnabled: true
+            anchors {
+                left: control.showButton ? subtract_button.right : parent.left
+                right: control.showButton ? add_button.left : parent.right
                 leftMargin: -5
-                left: showButton ? subtract_button.right : parent.left
-                right: showButton ? add_button.left : parent.right
                 rightMargin: -5
-                verticalCenter: add_button.verticalCenter
+                verticalCenter: parent.verticalCenter
             }
-            implicitWidth: Math.max(implicitBackgroundWidth + leftPadding + rightPadding, implicitHandleWidth + leftPadding + rightPadding)
-            implicitHeight: Math.max(implicitBackgroundHeight + topPadding + bottomPadding, implicitHandleHeight + topPadding + bottomPadding)
-            property int slide_length: 150
-            property int slideWidth: 5
-            handle: Rectangle{
-                x: slide.leftPadding + (slide.horizontal ? slide.visualPosition * (slide.availableWidth - width) : (slide.availableWidth - width) / 2)
-                y: slide.topPadding + (slide.horizontal ? (slide.availableHeight - height) / 2 : slide.visualPosition * (slide.availableHeight - height)) - 1
+            implicitWidth: Math.max(implicitBackgroundWidth, implicitHandleWidth) + leftPadding + rightPadding
+            implicitHeight: Math.max(implicitBackgroundHeight, implicitHandleHeight) + topPadding + bottomPadding
+
+            handle: Item {
+                x: slide.leftPadding + slide.visualPosition * (slide.availableWidth - width)
+                y: slide.topPadding + (slide.availableHeight - height) / 2 - 1
                 implicitWidth: 12
                 implicitHeight: 12
-                color: isDarkMode ? "#A1A2A1" : "#EDEEEE"
-                radius: 12
-                layer.enabled: true
-                layer.effect: RibbonShadow {
-                    shadowOpacity: 0.2
-                    shadowColor: "black"
-                }
-                scale: slide.pressed ? 1.1 : slide.hovered ? 1.2 : 1
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 60
-                        easing.type: Easing.OutSine
-                    }
-                }
+                rotation: control.horizontal ? 0 : 90
+                scale: !slide.enabled ? 1 : slide.pressed ? 1.1 : slide.hovered ? 1.2 : 1
                 Behavior on scale {
-                    NumberAnimation{
-                        duration: 150
-                        easing.type: Easing.OutSine
-                    }
+                    NumberAnimation { duration: 150; easing.type: Easing.OutSine }
+                }
+
+                // Soft contact shadow with small scene-graph primitives, no offscreen layer.
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 1
+                    width: parent.width + 12
+                    height: width
+                    radius: width / 2
+                    color: Qt.rgba(0, 0, 0, control.isDarkMode ? 0.04 : 0.02)
+                    visible: slide.enabled
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 1
+                    width: parent.width + 6
+                    height: width
+                    radius: width / 2
+                    color: Qt.rgba(0, 0, 0, control.isDarkMode ? 0.07 : 0.04)
+                    visible: slide.enabled
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 1
+                    width: parent.width + 2
+                    height: width
+                    radius: width / 2
+                    color: Qt.rgba(0, 0, 0, control.isDarkMode ? 0.12 : 0.07)
+                    visible: slide.enabled
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: width / 2
+                    color: slide.enabled ? control.ribbonColors.sliderThumb : control.ribbonColors.stroke
+                    Behavior on color { ColorAnimation { duration: 60; easing.type: Easing.OutSine } }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -3
+                    radius: width / 2
+                    color: "transparent"
+                    border.color: control.ribbonColors.accent
+                    border.width: 1
+                    visible: slide.visualFocus
                 }
             }
-            background: Item {
-                x: slide.leftPadding + (slide.horizontal ? 0 : (slide.availableWidth - width) / 2)
-                y: slide.topPadding + (slide.horizontal ? (slide.availableHeight - height) / 2 : 0) - 1
-                implicitWidth: slide.horizontal ? control.slideWidth : control.slideHeight
-                implicitHeight: slide.horizontal ? control.slideHeight : control.slideWidth
-                width: slide.horizontal ? slide.availableWidth : implicitWidth
-                height: slide.horizontal ? implicitHeight : slide.availableHeight
-                Rectangle{
-                    anchors.fill: parent
-                    radius: 2
-                    color: isDarkMode ? "#7C7C7C" : "#8F8F8F"
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 60
-                            easing.type: Easing.OutSine
-                        }
-                    }
-                }
-                scale: slide.horizontal && slide.mirrored ? -1 : 1
+
+            background: Rectangle {
+                x: slide.leftPadding
+                y: slide.topPadding + (slide.availableHeight - height) / 2 - 1
+                implicitWidth: control.slideWidth
+                implicitHeight: control.slideHeight
+                width: slide.availableWidth
+                height: implicitHeight
+                radius: Math.min(width, height) / 2
+                color: slide.enabled ? control.ribbonColors.sliderTrack : control.ribbonColors.stroke
+                Behavior on color { ColorAnimation { duration: 60; easing.type: Easing.OutSine } }
+
                 Rectangle {
-                    y: slide.horizontal ? 0 : slide.visualPosition * parent.height
-                    width: slide.horizontal ? slide.position * parent.width : control.slideHeight
-                    height: slide.horizontal ? control.slideHeight : slide.position * parent.height
-                    radius: 3
-                    color: showFilledColor ? isDarkMode ? "#8AAAEB" : "#5DA3E8" : isDarkMode ? "#7C7C7C" : "#8F8F8F"
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 60
-                            easing.type: Easing.OutSine
-                        }
-                    }
+                    visible: control.showFilledColor
+                    x: slide.mirrored ? parent.width - width : 0
+                    width: slide.position * parent.width
+                    height: parent.height
+                    radius: Math.min(width, height) / 2
+                    color: slide.enabled ? control.ribbonColors.sliderFill : control.ribbonColors.disabled
+                    Behavior on color { ColorAnimation { duration: 60; easing.type: Easing.OutSine } }
                 }
             }
         }
 
-        RibbonToolTip{
+        RibbonToolTip {
             id: tooltip
             parent: slide.handle
-            visible: showTooltip && slide.pressed
+            visible: control.showTooltip && slide.pressed
             text: slide.value
         }
     }
 }
-

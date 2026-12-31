@@ -5,8 +5,9 @@ import RibbonUI 1.1
 TextEdit {
     id: control
     readOnly: true
-    color: isDarkMode ? "white" : "black"
+    color: control.ribbonColors.ink
     property bool isDarkMode: RibbonTheme.isDarkMode
+    readonly property var ribbonColors: isDarkMode ? RibbonTheme.darkPalette : RibbonTheme.lightPalette
     property bool viewOnly: false
     padding: 0
     topPadding: 0
@@ -14,8 +15,8 @@ TextEdit {
     rightPadding: 0
     bottomPadding: 0
     selectByMouse: true
-    selectionColor: isDarkMode ? "#4F5E7F" : "#BECDE8"
-    selectedTextColor: isDarkMode ? "white" : "black"
+    selectionColor: control.ribbonColors.selection
+    selectedTextColor: control.ribbonColors.ink
     wrapMode: TextEdit.WrapAnywhere
     enabled: !viewOnly
     font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Microsoft YaHei UI"
@@ -29,10 +30,22 @@ TextEdit {
         anchors.fill: parent
         cursorShape: Qt.IBeamCursor
         acceptedButtons: Qt.RightButton
-        onClicked: control.echoMode !== TextInput.Password && menu.popup()
-    }
-    RibbonTextBoxMenu{
-        id:menu
-        inputItem: control
+        property var textMenu: null
+        onClicked: {
+            if (control.viewOnly)
+                return
+            if (!textMenu)
+                textMenu = menuFactory.createObject(control)
+            if (textMenu)
+                textMenu.popup()
+        }
+        Component {
+            id: menuFactory
+            RibbonTextBoxMenu {
+                objectName: "ribbonTextMenu"
+                parent: control
+                inputItem: control
+            }
+        }
     }
 }
