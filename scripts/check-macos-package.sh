@@ -3,6 +3,7 @@ set -euo pipefail
 
 backend=$1
 qt_version=$2
+phase=$3
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
 build="$repo/build"
@@ -14,17 +15,25 @@ esac
 
 app="$build/app/release/$name.app"
 dist="$repo/dist"
-mkdir -p "$dist"
-deploy=(-always-overwrite -dmg -codesign=-)
-if [[ "$backend" == qml ]]; then
-    deploy+=("-qmldir=$repo/apps/RibbonUIAPP/qml/qml/Qt6" "-qmlimport=$build/qml")
-    # The gallery uses SQLite only. Avoid optional SQL drivers with external clients.
-    find "$QT_ROOT_DIR/plugins/sqldrivers" -type f -name '*.dylib' ! -name 'libqsqlite.dylib' \
-        -exec mv {} "$RUNNER_TEMP/" \;
-fi
-"$QT_ROOT_DIR/bin/macdeployqt" "$app" "${deploy[@]}"
 archive="$dist/$name-macOS-Qt$qt_version.dmg"
-mv "$build/app/release/$name.dmg" "$archive"
+case "$phase" in
+    package)
+        mkdir -p "$dist"
+        deploy=(-dmg -verbose=1)
+        if [[ "$backend" == qml ]]; then
+            deploy+=("-qmldir=$repo/apps/RibbonUIAPP/qml/qml/Qt6" "-qmlimport=$build/qml")
+            find "$QT_ROOT_DIR/qml" -name '*.dSYM' -prune -exec rm -r {} +
+            # Avoid optional SQL drivers with external client dependencies.
+            find "$QT_ROOT_DIR/plugins/sqldrivers" -type f -name '*.dylib' ! -name 'libqsqlite.dylib' \
+                -exec mv {} "$RUNNER_TEMP/" \;
+        fi
+        "$QT_ROOT_DIR/bin/macdeployqt" "$app" "${deploy[@]}"
+        mv "$build/app/release/$name.dmg" "$archive"
+        exit
+        ;;
+    verify) ;;
+    *) printf 'Unknown phase: %s\n' "$phase" >&2; exit 2 ;;
+esac
 
 install=$(mktemp -d "$RUNNER_TEMP/ribbon-install.XXXXXX")
 mount=$(mktemp -d "$RUNNER_TEMP/ribbon-mount.XXXXXX")
@@ -32,7 +41,7 @@ cleanup() {
     hdiutil detach "$mount" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-hdiutil attach "$archive" -readonly -nobrowse -mountpoint "$mount"
+hdiutil attach "$archive" -readonly -nobrowse -mountpoint "$mount" < /dev/null
 ditto "$mount/$name.app" "$install/$name.app"
 hdiutil detach "$mount"
 trap - EXIT

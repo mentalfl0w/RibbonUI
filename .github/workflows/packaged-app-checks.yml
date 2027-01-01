@@ -68,10 +68,16 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/check-windows-package.ps1 -Backend '${{ matrix.backend }}' -QtVersion $env:QT_VERSION
-      - name: Package and launch on macOS
+      - name: Package on macOS
         if: runner.os == 'macOS'
+        timeout-minutes: 5
         shell: bash
-        run: bash scripts/check-macos-package.sh '${{ matrix.backend }}' "$QT_VERSION"
+        run: bash scripts/check-macos-package.sh '${{ matrix.backend }}' "$QT_VERSION" package
+      - name: Launch the mounted macOS package
+        if: runner.os == 'macOS'
+        timeout-minutes: 3
+        shell: bash
+        run: bash scripts/check-macos-package.sh '${{ matrix.backend }}' "$QT_VERSION" verify
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ runner.os }}-${{ matrix.backend }}-Qt${{ env.QT_VERSION }}
