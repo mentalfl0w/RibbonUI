@@ -6,6 +6,10 @@
 
 [RibbonDocs](https://doc.ourdocs.cn/zh-cn/docs/) · [组件目录](#59-个组件类型) · [可视化设计预览](#可视化设计预览) · [RibbonTemplate](#从应用模板开始)
 
+![RibbonUIAPP 演示，包含启动引导、功能区、主题、选择器、文档控件和通知](pictures/showcase/app-demo.gif)
+
+[原版演示动图](pictures/demo.gif) · [B 站演示视频](https://www.bilibili.com/video/BV1ES411P78Q/)
+
 | Modern · 浅色 | Modern · 深色 |
 | --- | --- |
 | ![RibbonUIAPP 的 Modern 浅色界面](pictures/showcase/modern-light.webp) | ![RibbonUIAPP 的 Modern 深色界面](pictures/showcase/modern-dark.webp) |
@@ -13,8 +17,6 @@
 | Classic · 浅色 | Classic · 深色 |
 | --- | --- |
 | ![RibbonUIAPP 的 Classic 浅色界面](pictures/showcase/classic-light.webp) | ![RibbonUIAPP 的 Classic 深色界面](pictures/showcase/classic-dark.webp) |
-
-![展开 Modern 风格的通知面板](pictures/showcase/blur-live.gif)
 
 ## 59 个组件类型
 
@@ -78,4 +80,4 @@ save->setText(QObject::tr("保存"));
 
 RibbonUI 采用 [GNU GPL v3](LICENSE)。项目使用 [QWindowKit](https://github.com/stdware/qwindowkit) 和 [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)。感谢 [FramelessHelper](https://github.com/wangwenx190/framelesshelper) 对早期窗口实现的支持，以及 [FluentUI](https://github.com/zhuzichu520/FluentUI) 提供的灵感。
 
-[演示视频](https://www.bilibili.com/video/BV1ES411P78Q/) · [问题反馈](https://github.com/mentalfl0w/RibbonUI/issues) · [作者博客](https://blog.ourdocs.cn) · [邮件](mailto:mentalflow@ourdocs.cn)
+[问题反馈](https://github.com/mentalfl0w/RibbonUI/issues) · [作者博客](https://blog.ourdocs.cn) · [邮件](mailto:mentalflow@ourdocs.cn)

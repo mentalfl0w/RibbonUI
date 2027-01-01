@@ -6,6 +6,10 @@ A Ribbon-style desktop UI library for **Qt 5.15 and Qt 6**, with a collapsible r
 
 [RibbonDocs](https://doc.ourdocs.cn/docs/) · [Component catalog](#59-component-types) · [Design previews](#visual-design-previews) · [RibbonTemplate](#start-with-a-template)
 
+![RibbonUIAPP walkthrough with ribbon navigation, themes, pickers, document controls and notifications](pictures/showcase/app-demo.gif)
+
+[Original demo GIF](pictures/demo.gif) · [Demo video on Bilibili](https://www.bilibili.com/video/BV1ES411P78Q/)
+
 | Modern · Light | Modern · Dark |
 | --- | --- |
 | ![RibbonUIAPP in Modern light mode](pictures/showcase/modern-light.webp) | ![RibbonUIAPP in Modern dark mode](pictures/showcase/modern-dark.webp) |
@@ -13,8 +17,6 @@ A Ribbon-style desktop UI library for **Qt 5.15 and Qt 6**, with a collapsible r
 | Classic · Light | Classic · Dark |
 | --- | --- |
 | ![RibbonUIAPP in Classic light mode](pictures/showcase/classic-light.webp) | ![RibbonUIAPP in Classic dark mode](pictures/showcase/classic-dark.webp) |
-
-![Expanding the notification panel in Modern mode](pictures/showcase/blur-live.gif)
 
 ## 59 component types
 
@@ -78,4 +80,4 @@ Both frontends share `RibbonUICore` for palettes, metrics, icons and C++ command
 
 RibbonUI is distributed under the [GNU GPL v3](LICENSE). It uses [QWindowKit](https://github.com/stdware/qwindowkit) and [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons). Thanks to [FramelessHelper](https://github.com/wangwenx190/framelesshelper) for earlier window integration and [FluentUI](https://github.com/zhuzichu520/FluentUI) for inspiration.
 
-[Demo video](https://www.bilibili.com/video/BV1ES411P78Q/) · [Issues](https://github.com/mentalfl0w/RibbonUI/issues) · [Author’s blog](https://blog.ourdocs.cn) · [Email](mailto:mentalflow@ourdocs.cn)
+[Issues](https://github.com/mentalfl0w/RibbonUI/issues) · [Author’s blog](https://blog.ourdocs.cn) · [Email](mailto:mentalflow@ourdocs.cn)
