@@ -150,7 +150,7 @@ protected:
         p.restore();
         if (backstage) {
             p.setPen(ink);
-            p.setFont(shellFont(this, 23));
+            p.setFont(shellFont(this, 13));
             p.drawText(rect().adjusted(pixels + 8, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, text());
         }
         focusFrame(this, p);

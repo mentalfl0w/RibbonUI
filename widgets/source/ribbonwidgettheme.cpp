@@ -127,6 +127,10 @@ public:
             widgetIcon(codepoint(Icon::Checkmark), 16, Palette::contrastingText(shade)).paint(&p, QRect(29, 14, 16, 16));
         }
         p.setPen(c.ink);
+        QFont labelFont = font();
+        labelFont.setPixelSize(12);
+        labelFont.setBold(isChecked());
+        p.setFont(labelFont);
         p.drawText(0, 43, width(), 20, Qt::AlignCenter, text());
     }
 };
@@ -161,7 +165,7 @@ RibbonThemeCenter::RibbonThemeCenter(QWidget *parent) : QWidget(parent)
     row->addWidget(new QLabel(tr("Custom color"), this));
     auto *field = new RibbonLineEdit(this);
     field->setObjectName(QStringLiteral("themeHex"));
-    field->setFixedWidth(108);
+    field->setFixedSize(108, 28);
     field->setClearButtonEnabled(false);
     field->setPlaceholderText(QStringLiteral("#RRGGBB"));
     field->installEventFilter(this);
@@ -172,6 +176,8 @@ RibbonThemeCenter::RibbonThemeCenter(QWidget *parent) : QWidget(parent)
     auto *reset = new RibbonButton(this);
     reset->setObjectName(QStringLiteral("restoreWord"));
     reset->setText(tr("Restore Word colors"));
+    apply->setFixedHeight(28);
+    reset->setFixedHeight(28);
     row->addWidget(apply);
     row->addWidget(reset);
     row->addStretch();
@@ -201,11 +207,32 @@ RibbonThemeCenter::RibbonThemeCenter(QWidget *parent) : QWidget(parent)
     });
     auto *samples = new QHBoxLayout;
     layout->addLayout(samples);
+    samples->setSpacing(18);
     for (int i = 0; i < 4; ++i) {
-        auto *sample = new QLabel(this);
+        auto *sample = new QWidget(this);
         sample->setObjectName(QStringLiteral("preview%1").arg(i));
+        sample->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        auto *preview = new QHBoxLayout(sample);
+        preview->setContentsMargins(0, 0, 0, 0);
+        preview->setSpacing(8);
+        auto *chip = new QWidget(sample);
+        chip->setObjectName(QStringLiteral("chip"));
+        chip->setFixedSize(22, 22);
+        preview->addWidget(chip);
+        auto *labels = new QVBoxLayout;
+        labels->setSpacing(2);
+        preview->addLayout(labels);
+        for (const QString &name : {QStringLiteral("label"), QStringLiteral("value")}) {
+            auto *label = new QLabel(sample);
+            label->setObjectName(name);
+            QFont font = label->font();
+            font.setPixelSize(name == QStringLiteral("label") ? 12 : 11);
+            label->setFont(font);
+            labels->addWidget(label);
+        }
         samples->addWidget(sample);
     }
+    samples->addStretch();
     sync();
 }
 
@@ -213,7 +240,7 @@ void RibbonThemeCenter::sync()
 {
     auto *field = findChild<RibbonLineEdit *>();
     auto *follow = findChild<RibbonCheckBox *>();
-    if (!field || !follow || !findChild<QLabel *>("preview3"))
+    if (!field || !follow || !findChild<QWidget *>("preview3"))
         return;
     auto accent = widgetAccent(this);
     field->setText((accent.isValid() ? accent : QColor(44, 89, 183)).name().toUpper());
@@ -229,9 +256,14 @@ void RibbonThemeCenter::sync()
     const QColor colors[] = {c.windowBorder, c.accent, c.fieldFocus, c.selection};
     const QStringList labels{tr("Window border"), tr("Active tab"), tr("Focus"), tr("Selection")};
     for (int i = 0; i < 4; ++i) {
-        auto *sample = findChild<QLabel *>(QStringLiteral("preview%1").arg(i));
-        sample->setText(QStringLiteral("<table><tr><td bgcolor='%1' width='22'></td><td>%2<br>%1</td></tr></table>")
-                            .arg(colors[i].name().toUpper(), labels[i]));
+        auto *sample = findChild<QWidget *>(QStringLiteral("preview%1").arg(i));
+        const QString hex = colors[i].name().toUpper();
+        sample->findChild<QWidget *>("chip")->setStyleSheet(
+            QStringLiteral("background-color: %1; border-radius: 4px;").arg(hex));
+        sample->findChild<QLabel *>("label")->setText(labels[i]);
+        auto *value = sample->findChild<QLabel *>("value");
+        value->setText(hex);
+        value->setStyleSheet(QStringLiteral("color: %1;").arg(c.muted.name()));
     }
 }
 
@@ -259,7 +291,7 @@ bool RibbonThemeCenter::showWindowBorder() const { return !findChild<RibbonCheck
 void RibbonThemeCenter::setShowWindowBorder(bool show)
 {
     findChild<RibbonCheckBox *>()->setVisible(show);
-    findChild<QLabel *>("preview0")->setVisible(show);
+    findChild<QWidget *>("preview0")->setVisible(show);
 }
 
 void RibbonThemeCenter::changeEvent(QEvent *event)

@@ -45,7 +45,9 @@ if(RIBBONUI_WIDGET_TESTS)
 
     # Keep the coverage gate independent of Qt Quick, including in Widgets-only CI.
     set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/../lib_source/CMakeLists.txt")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")
+    if(NOT RIBBONUI_BUILD_QUICK)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")
+    endif()
     file(READ "${manifest}" module)
     string(REGEX MATCHALL "Ribbon[a-zA-Z0-9_]+\\.qml" types "${module}")
     list(REMOVE_DUPLICATES types)
