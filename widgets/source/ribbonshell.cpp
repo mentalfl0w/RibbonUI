@@ -265,7 +265,7 @@ void RibbonTabButton::setHighlighted(bool on)
 QSize RibbonTabButton::sizeHint() const
 {
     const QFontMetrics fm(shellFont(this, 13, true));
-    return {fm.horizontalAdvance(text()) + (isCheckable() ? 21 : 6), fm.height() + 13};
+    return {fm.horizontalAdvance(text()) + (isCheckable() ? 27 : 6), fm.height() + 13};
 }
 
 void RibbonTabButton::animateUnderline()
@@ -478,7 +478,7 @@ void RibbonTabPage::wheelEvent(QWheelEvent *event)
 RibbonTabBar::RibbonTabBar(QWidget *parent) : QWidget(parent)
 {
     auto column = new QVBoxLayout(this);
-    column->setContentsMargins(0, 1, 0, 0);
+    column->setContentsMargins(0, widgetModern(this) ? 5 : 1, 0, 0);
     column->setSpacing(0);
     auto header = new QHBoxLayout;
     header->setContentsMargins(0, 0, 10, 0);
@@ -528,7 +528,7 @@ bool RibbonTabBar::eventFilter(QObject *object, QEvent *event)
 
 int RibbonTabBar::targetHeight() const
 {
-    return folded ? strip->height() + 2 : widgetModern(this) ? 200 : 180;
+    return folded ? strip->height() + (widgetModern(this) ? 6 : 2) : widgetModern(this) ? 200 : 180;
 }
 
 void RibbonTabBar::setShowSettingsBtn(bool value)
@@ -654,8 +654,8 @@ void RibbonTabBar::refresh()
 
 void RibbonTabBar::arrange()
 {
-    const int top = strip->height() + 1;
     const int inset = widgetModern(this) ? 10 : 0;
+    const int top = strip->height() + (inset ? 9 : 1);
     viewport->setGeometry(inset, top + inset, qMax(0, width() - 28 - 2 * inset),
                           qMax(0, height() - top - 1 - 2 * inset));
     collapse->move(width() - inset - 26, height() - inset - 27);
@@ -673,6 +673,7 @@ void RibbonTabBar::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
     if (event->type() == QEvent::StyleChange) {
+        layout()->setContentsMargins(0, widgetModern(this) ? 5 : 1, 0, 0);
         folding.stop();
         setFixedHeight(targetHeight());
         arrange();
@@ -696,7 +697,17 @@ void RibbonTabBar::paintEvent(QPaintEvent *)
         p.fillRect(0, height() - 1, width(), 1, widgetDark(this) ? Qt::black : QColor("#CCCCCC"));
         return;
     }
-    QRect box = rect().adjusted(10, strip->height() + 11, -10, -11);
+    if (!panelPaintedByWindow)
+        paintModernPanel(p, {}, 0);
+}
+
+void RibbonTabBar::paintModernPanel(QPainter &p, QPoint origin, int notificationHeight) const
+{
+    if (folded && folding.state() != QAbstractAnimation::Running)
+        return;
+    QRect box = rect().translated(origin).adjusted(10, strip->height() + 19, -10,
+                                                   -11 + notificationHeight);
+    const auto c = widgetPalette(this);
     if (box.isEmpty())
         return;
     p.setRenderHint(QPainter::Antialiasing);
@@ -961,15 +972,86 @@ void RibbonWindow::setMessageBar(QWidget *widget)
 {
     if (messages == widget)
         return;
+    if (bar) {
+        bar->panelPaintedByWindow = false;
+        bar->update();
+    }
     if (messages) {
+        messages->removeEventFilter(this);
+        disconnect(messages, nullptr, this, nullptr);
         content->removeWidget(messages);
         messages->hide();
     }
+    if (messageSpace) {
+        delete messageSpace;
+        messageSpace = nullptr;
+    }
     messages = widget;
-    if (messages) {
+    if (auto *group = qobject_cast<RibbonMessageBarGroup *>(widget)) {
+        messageSpace = new QWidget(this);
+        messageSpace->setFixedHeight(0);
+        content->insertWidget(0, messageSpace);
+        group->setParent(this);
+        group->installEventFilter(this);
+        connect(group, &RibbonMessageBarGroup::foldedChanged, this, &RibbonWindow::queueMessageLayout);
+        connect(group, &RibbonMessageBarGroup::countChanged, this, &RibbonWindow::queueMessageLayout);
+        group->show();
+        if (bar) {
+            bar->panelPaintedByWindow = true;
+            bar->update();
+        }
+        queueMessageLayout();
+    } else if (messages) {
         content->insertWidget(0, messages);
         messages->show();
     }
+}
+
+bool RibbonWindow::event(QEvent *event)
+{
+    const bool handled = QWidget::event(event);
+    if (event->type() == QEvent::LayoutRequest)
+        queueMessageLayout();
+    return handled;
+}
+
+bool RibbonWindow::eventFilter(QObject *object, QEvent *event)
+{
+    if ((object == messages || object == bar) && event->type() == QEvent::Resize)
+        queueMessageLayout();
+    return QWidget::eventFilter(object, event);
+}
+
+void RibbonWindow::queueMessageLayout()
+{
+    if (!messageSpace || messageLayoutPending)
+        return;
+    messageLayoutPending = true;
+    QTimer::singleShot(0, this, [this] {
+        messageLayoutPending = false;
+        layoutMessages();
+    });
+}
+
+void RibbonWindow::layoutMessages()
+{
+    if (!messageSpace)
+        return;
+    auto *group = qobject_cast<RibbonMessageBarGroup *>(messages.data());
+    if (!group)
+        return;
+    const bool folded = group->folded();
+    const bool foldedTab = !bar || bar->isFolded();
+    const bool modern = widgetModern(this);
+    const int inset = modern && folded && !foldedTab ? 10 : 0;
+    const int overlap = inset;
+    const int top = content->geometry().top() - overlap;
+    const int end = bottom ? bottom->y() : height() - borderWidth();
+    group->setPanelGeometry(inset, foldedTab, qMax(0, end - top));
+    group->setGeometry(borderWidth(), top, width() - 2 * borderWidth(), group->height());
+    messageSpace->setFixedHeight(folded ? qMax(0, group->currentMessageHeight() - overlap) : 0);
+    group->stackUnder(shade);
+    update();
 }
 
 RibbonPopup *RibbonWindow::popup()
@@ -987,12 +1069,16 @@ void RibbonWindow::setTabBar(RibbonTabBar *tabs)
     if (bar == tabs)
         return;
     if (bar) {
+        bar->removeEventFilter(this);
+        bar->panelPaintedByWindow = false;
         frame->removeWidget(bar);
         bar->hide();
     }
     bar = tabs;
     if (bar) {
         frame->insertWidget(1, bar);
+        bar->panelPaintedByWindow = messageSpace != nullptr;
+        bar->installEventFilter(this);
         bar->show();
     }
 }
@@ -1047,6 +1133,7 @@ void RibbonWindow::updateFrame()
     shade->setVisible(!isActiveWindow());
     shade->raise();
     static_cast<ResizeFrame *>(resizeFrame)->sync();
+    queueMessageLayout();
     if (auto button = title->findChild<QAbstractButton *>(QStringLiteral("maximizeBtn")))
         button->setToolTip(isMaximized() ? tr("Restore") : tr("Maximize"));
     update();
@@ -1073,6 +1160,12 @@ void RibbonWindow::paintEvent(QPaintEvent *)
     p.setBrush(c.canvas);
     const int r = w ? borderRadius() : 0;
     p.drawRoundedRect(QRectF(rect()).adjusted(w * .5, w * .5, -w * .5, -w * .5), r, r);
+    if (bar && bar->panelPaintedByWindow && widgetModern(this)) {
+        const auto *group = qobject_cast<RibbonMessageBarGroup *>(messages.data());
+        const int extension = group && group->folded() && !bar->isFolded()
+                ? group->currentMessageHeight() : 0;
+        bar->paintModernPanel(p, bar->pos(), extension);
+    }
 }
 
 void RibbonWindow::closeEvent(QCloseEvent *event)

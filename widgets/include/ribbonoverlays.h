@@ -126,6 +126,7 @@ public:
     int currentMessageHeight() const;
     int barHeight() const;
     int animationTime = 400;
+    void setPanelGeometry(int inset, bool roundTop, int availableHeight);
     QSize sizeHint() const override;
 public slots:
     void clearMessages();
@@ -134,13 +135,19 @@ signals:
     void foldedChanged(bool folded);
     void countChanged(int count);
 private:
+    bool event(QEvent *event) override;
+    void updateHandler();
+    void layoutRows();
     bool eventFilter(QObject *, QEvent *) override;
     void resizeEvent(QResizeEvent *) override;
     void refresh();
+    int panelInset = 0;
+    int panelHeight = -1;
+    bool roundPanelTop = false;
     bool collapsed = true;
     RibbonBlur *backdrop;
     QScrollArea *list;
-    QWidget *handler;
+    QWidget *handler = nullptr;
     RibbonButton *toggle, *clear;
     QList<RibbonMessageBar *> messages;
     QVBoxLayout *rows;

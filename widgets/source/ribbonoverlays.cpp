@@ -291,7 +291,8 @@ void RibbonMessageBar::setExternalURL(const QUrl &url, const QString &label)
     link = url;
     linkLabel->setVisible(url.isValid() && !url.isEmpty());
     const auto caption = label.isEmpty() ? tr("Link") : label;
-    linkLabel->setText(QStringLiteral("<a href=\"link\">%1</a>").arg(caption.toHtmlEscaped()));
+    linkLabel->setText(QStringLiteral("<a href=\"link\" style=\"color:%1\">%2</a>")
+                       .arg(widgetPalette(this).link.name(), caption.toHtmlEscaped()));
     linkLabel->setToolTip(url.toDisplayString());
     relayout();
 }
@@ -412,8 +413,10 @@ RibbonMessageBarGroup::RibbonMessageBarGroup(QWidget *parent) : QWidget(parent)
     backdrop->hide();
     list = new QScrollArea(this);
     rows = initList(list, 0);
-    handler = new QWidget(this);
+    handler = new RibbonSurface(this);
     toggle = iconButton(handler, Icon::TriangleDown, tr("Show all messages"));
+    toggle->setObjectName(QStringLiteral("messageGroupToggle"));
+    toggle->setIconSource(codepoint(Icon::TriangleDown));
     clear = iconButton(handler, Icon::DismissCircle, tr("Clear All"));
     clear->hide();
     handler->hide();
@@ -447,7 +450,7 @@ RibbonMessageBar *RibbonMessageBarGroup::currentMessage() const
 
 int RibbonMessageBarGroup::currentMessageHeight() const
 {
-    return currentMessage() ? currentMessage()->heightForWidth(width()) : 0;
+    return currentMessage() ? currentMessage()->heightForWidth(qMax(1, width() - 2 * panelInset)) : 0;
 }
 
 int RibbonMessageBarGroup::barHeight() const
@@ -455,10 +458,41 @@ int RibbonMessageBarGroup::barHeight() const
     return collapsed && count() ? currentMessageHeight() + 10 : 0;
 }
 
+bool RibbonMessageBarGroup::event(QEvent *event)
+{
+    const bool handled = QWidget::event(event);
+    if (event->type() == QEvent::Enter || event->type() == QEvent::Leave)
+        updateHandler();
+    if (handler && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange))
+        updateHandler();
+    return handled;
+}
+
+void RibbonMessageBarGroup::updateHandler()
+{
+    auto *surface = static_cast<RibbonSurface *>(handler);
+    surface->setColor(widgetDark(this) ? Qt::black : Qt::white);
+    surface->setCornerRadii(0, 0, collapsed ? 10 : 0, collapsed ? 10 : 0);
+    const bool overGroup = rect().contains(mapFromGlobal(QCursor::pos()));
+    surface->setVisible(count() > 1 && overGroup);
+    surface->raise();
+}
+
+void RibbonMessageBarGroup::setPanelGeometry(int inset, bool roundTop, int availableHeight)
+{
+    if (panelInset == inset && roundPanelTop == roundTop && panelHeight == availableHeight)
+        return;
+    panelInset = inset;
+    roundPanelTop = roundTop;
+    panelHeight = availableHeight;
+    layoutRows();
+    refresh();
+}
+
 QSize RibbonMessageBarGroup::sizeHint() const
 {
     return {parentWidget() ? parentWidget()->width() : 300,
-            collapsed ? barHeight() : parentWidget() ? qMax(0, parentWidget()->height() - y()) : 300};
+            collapsed ? barHeight() : panelHeight >= 0 ? panelHeight : parentWidget() ? qMax(0, parentWidget()->height() - y()) : 300};
 }
 
 RibbonMessageBar *RibbonMessageBarGroup::showMessage(RibbonMessageBar::Type type, const QString &text,
@@ -485,7 +519,7 @@ RibbonMessageBar *RibbonMessageBarGroup::showMessage(RibbonMessageBar::Type type
             return;
         rows->removeWidget(bar);
         bar->deleteLater();
-        if (messages.isEmpty())
+        if (messages.size() <= 1)
             setFolded(true);
         refresh();
         emit countChanged(count());
@@ -515,6 +549,10 @@ void RibbonMessageBarGroup::setFolded(bool folded)
     if (collapsed == folded || (!folded && !count()))
         return;
     collapsed = folded;
+    if (!folded && parentWidget())
+        backdrop->setTarget(parentWidget());
+    backdrop->setMaskColor(widgetDark(this) ? QColor(Qt::black) : QColor(Qt::white));
+    backdrop->setUseSolidBg(false);
     backdrop->setVisible(!folded);
     backdrop->setEnableEffect(!folded);
     toggle->setIconSource(codepoint(folded ? Icon::TriangleDown : Icon::TriangleUp));
@@ -528,10 +566,11 @@ void RibbonMessageBarGroup::refresh()
     for (auto *bar : messages)
         bar->setVisible(!collapsed || bar == currentMessage());
     rows->setSpacing(collapsed ? 0 : 10);
+    rows->setAlignment(collapsed ? Qt::AlignTop : Qt::AlignBottom);
     list->setVerticalScrollBarPolicy(collapsed ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
     clear->setVisible(!collapsed);
-    handler->setVisible(count() > 1 || !collapsed);
-    handler->raise();
+    layoutRows();
+    updateHandler();
     const int h = sizeHint().height();
     if (animationTime > 0 && isVisible() && h != height()) {
         if (extent.state() == QAbstractAnimation::Running && extent.endValue().toInt() == h)
@@ -547,7 +586,13 @@ void RibbonMessageBarGroup::refresh()
     }
 }
 
-void RibbonMessageBarGroup::resizeEvent(QResizeEvent *)
+void RibbonMessageBarGroup::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    layoutRows();
+}
+
+void RibbonMessageBarGroup::layoutRows()
 {
     backdrop->setGeometry(rect());
     const int h = collapsed ? 10 : 20;
@@ -556,8 +601,21 @@ void RibbonMessageBarGroup::resizeEvent(QResizeEvent *)
     toggle->setFixedSize(collapsed ? w : 24, h);
     toggle->setIconSize(QSize(h - 2, h - 2));
     toggle->move(collapsed ? 0 : w / 2 + 2, 0);
+    clear->setFixedSize(24, h);
     clear->move(w / 2 - 26, 0);
-    list->setGeometry(0, collapsed ? 0 : h, width(), qMax(0, height() - h));
+    list->setGeometry(panelInset, collapsed ? 0 : h, qMax(0, width() - 2 * panelInset), qMax(0, height() - h));
+    if (collapsed && widgetModern(this) && list->width() >= 20 && list->height() >= 20) {
+        QPainterPath clip;
+        const int r = 10;
+        const QRectF box(list->rect());
+        clip.addRoundedRect(box, r, r);
+        QRegion region(clip.toFillPolygon().toPolygon());
+        if (!roundPanelTop)
+            region += QRect(0, 0, list->width(), r);
+        list->setMask(region);
+    } else {
+        list->clearMask();
+    }
 }
 
 RibbonToolTip::RibbonToolTip(QWidget *parent) : QLabel(parent, Qt::ToolTip | Qt::FramelessWindowHint)

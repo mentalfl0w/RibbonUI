@@ -98,7 +98,13 @@ public:
     void setText(const QString &value) { label = value; updateGeometry(); update(); }
     void setTextLabelPosition(LabelPosition pos) { position = pos; updateGeometry(); update(); }
     void setTextLabelMargin(int value) { margin = value; updateGeometry(); update(); }
-    void setBarWidth(int value) { track.setWidth(qMax(1, value)); updateGeometry(); update(); }
+    void setBarWidth(int value) {
+        track.setWidth(qMax(1, value));
+        if (ring)
+            track.setHeight(track.width());
+        updateGeometry();
+        update();
+    }
     void setBarHeight(int value) { track.setHeight(qMax(1, value)); updateGeometry(); update(); }
     void setIndicatorColor(QColor value) { fg = value; update(); }
     void setBgColor(QColor value) { bg = value; update(); }

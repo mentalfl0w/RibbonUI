@@ -221,7 +221,7 @@ QIcon RibbonButton::displayIcon(int side, const QColor &ink) const
 QSize RibbonButton::sizeHint() const
 {
     const bool image = iconSource() || !icon().isNull();
-    const int side = text().isEmpty() ? 16 : fontMetrics().height();
+    const int side = text().isEmpty() ? qMax(1, iconSize().width()) : fontMetrics().height();
     const int gap = image && !text().isEmpty() ? 5 : 0;
     return {fontMetrics().horizontalAdvance(text()) + (image ? side : 0) + gap + 13, side + 10};
 }
@@ -752,6 +752,8 @@ RibbonTextEdit::RibbonTextEdit(QWidget *parent) : QPlainTextEdit(parent),
     setup(this, 12);
     setPlaceholderText(tr("Please input:"));
     setWordWrapMode(QTextOption::WrapAnywhere);
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    setVerticalScrollBar(new RibbonScrollBar(this));
     setMaximumHeight(80);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     document()->setDocumentMargin(0);
@@ -791,9 +793,9 @@ void RibbonTextEdit::setIconSource(int code)
 void RibbonTextEdit::layoutButtons()
 {
     const bool show = clearable && hasFocus() && !isReadOnly() && !document()->isEmpty();
-    const int side = 21;
+    const int side = 16;
     const int scroll = verticalScrollBar()->isVisible() ? verticalScrollBar()->width() : 0;
-    const QMargins margins(glyph ? 30 : 4, 4, show ? 30 : 4, 4);
+    const QMargins margins(glyph ? 25 : 4, 4, show ? 25 : 4, 4);
     if (margins != viewportMargins())
         setViewportMargins(margins);
     clearButton->setGeometry(width() - scroll - side - 5, (height() - side) / 2, side, side);

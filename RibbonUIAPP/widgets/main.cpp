@@ -5,6 +5,8 @@
 #include <QDesktopServices>
 #include <QSettings>
 #include <QScreen>
+#include <QLineEdit>
+#include <QDoubleValidator>
 #include <QRandomGenerator>
 #include <QWindow>
 #include <QDate>
@@ -57,8 +59,8 @@ RibbonSlider *slider(int value, int width, bool vertical = false, bool handles =
 void addAction(RibbonTabGroup *section, const QString &caption, QObject *owner,
                const std::function<void()> &action)
 {
-    auto *control = button(caption);
-    section->contentLayout()->addWidget(control);
+    auto *control = button(caption, Icon::Open);
+    section->contentLayout()->addWidget(control, 0, Qt::AlignCenter);
     QObject::connect(control, &RibbonButton::clicked, owner, action);
 }
 
@@ -66,14 +68,14 @@ void basicPage(RibbonTabPage *page, RibbonButton *custom, RibbonTour *tour)
 {
     auto *sliders = group(page, "Slider", 183);
     sliders->setShowOpenExternal(true);
-    auto *vertical = slider(20, 40, true);
-    auto *plain = slider(40, 40, true, false);
+    auto *vertical = slider(20, 54, true);
+    auto *plain = slider(40, 88, true, false);
     for (auto *control : {vertical, plain})
         sliders->contentLayout()->addWidget(control, 0, Qt::AlignVCenter);
     auto *horizontal = column(sliders, 0);
     horizontal->setContentsMargins(4, 0, 4, 0);
     horizontal->addWidget(slider(60, 40));
-    horizontal->addWidget(slider(80, 40, false, false));
+    horizontal->addWidget(slider(80, 88, false, false));
     tour->addStep(sliders, "Sliders", "Vertical/Horizental sliders with/without buttons.");
 
     auto *switches = group(page, "Switch Button", 222);
@@ -161,7 +163,7 @@ void basicPage(RibbonTabPage *page, RibbonButton *custom, RibbonTour *tour)
     }
     tour->addStep(push, "Push Buttons", "Push buttons with/without sub menu.");
 
-    auto *radio = column(group(page, "Radio Button", 89));
+    auto *radio = column(group(page, "Radio Button", 89), 12);
     auto *exclusive = new QButtonGroup(page);
     for (const char *name : {"Item A", "Item B", "Item C"}) {
         auto *control = new RibbonRadioButton;
@@ -170,6 +172,46 @@ void basicPage(RibbonTabPage *page, RibbonButton *custom, RibbonTour *tour)
         radio->addWidget(control);
     }
 }
+
+class GallerySpinBox final : public RibbonSpinBox
+{
+public:
+    explicit GallerySpinBox(bool fractional) : decimals(fractional)
+    {
+        setRange(0, 99);
+        setFixedSize(90, 25);
+        lineEdit()->setReadOnly(true);
+        if (fractional) {
+            decimalValidator.setLocale(locale());
+            decimalValidator.setNotation(QDoubleValidator::StandardNotation);
+            setIconSource(codepoint(Icon::DataPie));
+        }
+        lineEdit()->setText(textFromValue(value()));
+    }
+
+protected:
+    QString textFromValue(int value) const override
+    {
+        return decimals ? locale().toString(value / 100.0, 'f', 2)
+                        : RibbonSpinBox::textFromValue(value);
+    }
+
+    int valueFromText(const QString &text) const override
+    {
+        return decimals ? qRound(locale().toDouble(text) * 100)
+                        : RibbonSpinBox::valueFromText(text);
+    }
+
+    QValidator::State validate(QString &text, int &position) const override
+    {
+        return decimals ? decimalValidator.validate(text, position)
+                        : RibbonSpinBox::validate(text, position);
+    }
+
+private:
+    bool decimals;
+    QDoubleValidator decimalValidator{0.0, 0.99, 2};
+};
 
 void inputPage(RibbonTabPage *page)
 {
@@ -198,9 +240,11 @@ void inputPage(RibbonTabPage *page)
                 editor->setIconSource(codepoint(icon));
             textColumn->addWidget(editor);
             auto *box = new RibbonComboBox;
-            box->setFixedWidth(150);
+            box->setFixedSize(165, 28);
             box->addItems({"Test Item 1", "Test Item 2", "Test Item 3"});
             box->setEditable(row == 1);
+            if (row == 1)
+                box->setInsertPolicy(QComboBox::InsertAtBottom);
             if (col)
                 box->setIconSource(codepoint(row ? Icon::Calendar : Icon::Beaker));
             boxColumn->addWidget(box);
@@ -208,58 +252,78 @@ void inputPage(RibbonTabPage *page)
     }
     auto *spinGroup = group(page, "Spin Box", 120);
     spinGroup->setShowBorder(false);
+    spinGroup->contentLayout()->setContentsMargins(11, 5, 6, 20);
     auto *spins = column(spinGroup, 10);
-    auto *whole = new RibbonSpinBox;
-    whole->setFixedSize(90, 25);
-    spins->addWidget(whole);
-    auto *pie = new RibbonSpinBox;
-    pie->setIconSource(codepoint(Icon::DataPie));
-    pie->setFixedSize(90, 25);
-    spins->addWidget(pie);
+    spins->addWidget(new GallerySpinBox(false), 0, Qt::AlignLeft);
+    spins->addWidget(new GallerySpinBox(true), 0, Qt::AlignLeft);
 }
 
 void progressPage(RibbonTabPage *page)
 {
-    auto *control = slider(40, 40, true, false);
-    group(page, QString())->contentLayout()->addWidget(control, 0, Qt::AlignVCenter);
-    auto *bars = group(page, "ProgressBar");
-    auto *rings = group(page, "ProgressRing");
+    auto *control = slider(40, 88, true, false);
+    group(page, QString(), 56)->contentLayout()->addWidget(control, 0, Qt::AlignCenter);
+    auto *bars = group(page, "ProgressBar", 432);
+    bars->contentLayout()->setContentsMargins(15, 5, 15, 20);
+    auto *rings = group(page, "ProgressRing", 640);
+    rings->contentLayout()->setContentsMargins(15, 5, 15, 20);
+    bars->contentLayout()->setSpacing(10);
+    rings->contentLayout()->setSpacing(10);
     const RibbonProgressBar::LabelPosition positions[] = {
-        RibbonProgressBar::Top, RibbonProgressBar::Left, RibbonProgressBar::Right, RibbonProgressBar::Bottom
+        RibbonProgressBar::Top, RibbonProgressBar::Left, RibbonProgressBar::Right,
+        RibbonProgressBar::Bottom
     };
-    for (int col = 0; col < 4; ++col) {
-        auto *barColumn = column(bars);
-        auto *ringColumn = column(rings);
-        for (int row = 0; row < 4; ++row) {
+    auto configure = [control](RibbonProgressBar *progress, bool running,
+                               RibbonProgressBar::LabelPosition position) {
+        progress->setTextLabelPosition(position);
+        progress->setIndeterminate(running);
+        progress->setValue(control->value() / 100.0);
+        if (!running)
+            QObject::connect(control, &RibbonSlider::valueChanged, progress,
+                             [progress](int value) { progress->setValue(value / 100.0); });
+    };
+    for (bool running : {false, true}) {
+        auto *barColumn = column(bars, 4);
+        for (auto position : positions) {
             auto *bar = new RibbonProgressBar;
-            auto *ring = new RibbonProgressRing;
             bar->setBarWidth(100);
-            ring->setBarWidth(30);
-            for (auto *progress : {bar, static_cast<RibbonProgressBar *>(ring)}) {
-                progress->setTextLabelPosition(positions[row]);
-                progress->setIndeterminate(col % 2);
-                progress->setShowText(col < 2 || row < 2);
-                progress->setValue(.4);
-                QObject::connect(control, &RibbonSlider::valueChanged, progress,
-                                 [progress](int value) { progress->setValue(value / 100.0); });
-            }
-            if (col < 2 || row == 0)
-                barColumn->addWidget(bar);
-            else
-                delete bar;
-            if (col < 2 || row < 2)
-                ringColumn->addWidget(ring);
-            else
-                delete ring;
+            configure(bar, running, position);
+            barColumn->addWidget(bar, 0, Qt::AlignLeft);
         }
+        auto *ringRow = new QHBoxLayout;
+        ringRow->setSpacing(4);
+        rings->contentLayout()->addLayout(ringRow);
+        for (auto position : positions) {
+            auto *ring = new RibbonProgressRing;
+            ring->setBarWidth(30);
+            configure(ring, running, position);
+            ringRow->addWidget(ring, 0, Qt::AlignCenter);
+        }
+        auto *centered = new RibbonProgressRing;
+        centered->setCenterInTextLabel(true);
+        configure(centered, running, RibbonProgressBar::Center);
+        ringRow->addWidget(centered, 0, Qt::AlignCenter);
+    }
+    auto *unlabeledBars = column(bars);
+    auto *unlabeledRings = column(rings);
+    for (bool running : {true, false}) {
+        auto *bar = new RibbonProgressBar;
+        bar->setBarWidth(100);
+        configure(bar, running, RibbonProgressBar::NoLabel);
+        unlabeledBars->addWidget(bar);
+        auto *ring = new RibbonProgressRing;
+        ring->setBarWidth(30);
+        configure(ring, running, RibbonProgressBar::NoLabel);
+        unlabeledRings->addWidget(ring);
     }
 }
 
 void indicatorPage(RibbonTabPage *page)
 {
-    auto *rings = group(page, "BusyRing");
-    auto *bars = column(group(page, "BusyBar"));
-    auto *paging = column(group(page, "PageIndicator"));
+    auto *rings = group(page, "BusyRing", 119);
+    rings->contentLayout()->setContentsMargins(15, 5, 15, 20);
+    rings->contentLayout()->setSpacing(10);
+    auto *bars = column(group(page, "BusyBar", 134), 45);
+    auto *paging = column(group(page, "PageIndicator", 446), 14);
     for (int i = 0; i < 2; ++i) {
         auto *ring = new RibbonBusyRing;
         ring->setClockwise(i == 0);
@@ -281,7 +345,7 @@ RibbonPaperView *paperView()
     paper->setPageHeight(730);
     auto *layout = paper->pageLayout();
     layout->setContentsMargins(0, 80, 0, 50);
-    layout->setSpacing(20);
+    layout->setSpacing(26);
     auto text = [layout](const QString &value, int pixels) {
         auto *label = new RibbonText;
         QFont font = label->font();
@@ -299,10 +363,12 @@ RibbonPaperView *paperView()
         layout->addWidget(label);
     };
     text("RibbonUI", 50);
+    layout->addSpacing(9);
     auto *mark = new QLabel;
     mark->setPixmap(QPixmap(":/RibbonUI/Widgets/icon.png").scaled(300, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     mark->setGraphicsEffect(new RibbonShadow(mark));
     layout->addWidget(mark, 0, Qt::AlignHCenter);
+    layout->addSpacing(12);
     text("A Lightweight, minimalist and \nelegant Qt component library.", 30);
     text("Author: mentalfl0w", 25);
     text("Email: mentalflow@ourdocs.cn", 25);
@@ -474,8 +540,8 @@ int main(int argc, char **argv)
     auto *messages = new RibbonMessageBarGroup;
     window.setMessageBar(messages);
     auto *views = addPage("Views");
-    addAction(group(views, "MessageListView"), "Open Message List View", &window, [&] { showMessages(window); });
-    addAction(group(views, "TableView"), "Open Table View", &window, [&] { showTable(window, messages); });
+    addAction(group(views, "MessageListView", 199), "Open Message List View", &window, [&] { showMessages(window); });
+    addAction(group(views, "TableView", 156), "Open Table View", &window, [&] { showTable(window, messages); });
 
     auto *others = addPage("Others");
     auto *sampleText = column(group(others, "Text"));
@@ -486,9 +552,9 @@ int main(int argc, char **argv)
         sample->setFixedSize(144, 26);
         sampleText->addWidget(sample);
     }
-    auto *menuSection = group(others, "Menu");
-    auto *menuBtn = button("Open Menu");
-    menuSection->contentLayout()->addWidget(menuBtn);
+    auto *menuSection = group(others, "Menu", 127);
+    auto *menuBtn = button("Open Menu", Icon::Open);
+    menuSection->contentLayout()->addWidget(menuBtn, 0, Qt::AlignCenter);
     auto *testMenu = new RibbonMenu(menuBtn);
     testMenu->addAction("Test Item 1");
     testMenu->addSeparator();
@@ -496,7 +562,9 @@ int main(int argc, char **argv)
     QObject::connect(menuBtn, &RibbonButton::clicked, testMenu, [=] {
         testMenu->popup(menuBtn->mapToGlobal(QPoint(0, menuBtn->height())));
     });
-    auto *popups = column(group(others, "Popup"), 10);
+    auto *popupGroup = group(others, "Popup", 266);
+    popupGroup->contentLayout()->setContentsMargins(15, 5, 15, 23);
+    auto *popups = column(popupGroup, 10);
     for (const QString &label : {QStringLiteral("Open Popup"),
                                  QStringLiteral("Open Popup Dialog (Double Choices)"),
                                  QStringLiteral("Open Popup Dialog (Triple Choices)")}) {
@@ -512,7 +580,9 @@ int main(int argc, char **argv)
             }
         });
     }
-    auto *notifications = column(group(others, "MessageBar"), 10);
+    auto *notificationGroup = group(others, "MessageBar", 192);
+    notificationGroup->contentLayout()->setContentsMargins(15, 5, 15, 23);
+    auto *notifications = column(notificationGroup, 10);
     auto *generate = button("Generate One Message", Icon::Add);
     auto *clear = button("Clear All Messages", Icon::DismissCircle);
     notifications->addWidget(generate, 0, Qt::AlignLeft);
@@ -525,10 +595,10 @@ int main(int argc, char **argv)
     QObject::connect(clear, &RibbonButton::clicked, messages, &RibbonMessageBarGroup::clearMessages);
     const auto site = QUrl("https://github.com/mentalfl0w/RibbonUI");
     messages->showMessage(RibbonMessageBar::Info, "Info (default) MessageBar.");
-    messages->showMessage(RibbonMessageBar::Warning, "Warning defaults to multiline.", "Yes", "No", site, "Visit our website.");
+    messages->showMessage(RibbonMessageBar::Warning, "Warning defaults to multiline. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi luctus, purus a lobortis tristique, odio augue pharetra metus, ac placerat nunc mi nec dui. Vestibulum aliquam et nunc semper scelerisque. Curabitur vitae orci nec quam condimentum porttitor et sed lacus. Vivamus ac efficitur leo. Cras faucibus mauris libero, ac placerat erat euismod et. Donec pulvinar commodo odio sit amet faucibus. In hac habitasse platea dictumst. Duis eu ante commodo, condimentum nibh pellentesque, laoreet enim. Fusce massa lorem, ultrices eu mi a, fermentum suscipit magna. Integer porta purus pulvinar, hendrerit felis eget, condimentum mauris.Visit our website.", "Yes", "No", site, "Visit our website.");
     messages->showMessage(RibbonMessageBar::Warning, "Warning MessageBar content.", "Action", {}, site, "Visit our website.", true);
     messages->showMessage(RibbonMessageBar::SevereWarning, "SevereWarning MessageBar with action buttons which defaults to multiline.", "Yes", "No", site, "Visit our website.");
-    messages->showMessage(RibbonMessageBar::Blocked, "Blocked MessageBar - single line, with dismiss button and truncated text.");
+    messages->showMessage(RibbonMessageBar::Blocked, "Blocked MessageBar - single line, with dismiss button and truncated text. Truncation is not available if you use action buttons or multiline and should be used sparingly. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi luctus, purus a lobortis tristique, odio augue pharetra metus, ac placerat nunc mi nec dui. Vestibulum aliquam et nunc semper scelerisque. Curabitur vitae orci nec quam condimentum porttitor et sed lacus. Vivamus ac efficitur leo. Cras faucibus mauris libero, ac placerat erat euismod et. Donec pulvinar commodo odio sit amet faucibus. In hac habitasse platea dictumst. Duis eu ante commodo, condimentum nibh pellentesque, laoreet enim. Fusce massa lorem, ultrices eu mi a, fermentum suscipit magna. Integer porta purus pulvinar, hendrerit felis eget, condimentum mauris.");
     messages->showMessage(RibbonMessageBar::Success, "Success MessageBar with single line and action buttons.", "Yes", "No", site, "Visit our website.");
     messages->showMessage(RibbonMessageBar::Error, "Error MessageBar with single line, with dismiss button.",
                           {}, {}, QUrl("https://github.com/mentalfl0w/RibbonUI"), "Visit our website.");

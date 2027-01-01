@@ -146,6 +146,9 @@ protected:
     void showEvent(QShowEvent *) override;
     bool eventFilter(QObject *object, QEvent *event) override;
 private:
+    friend class RibbonWindow;
+    void paintModernPanel(QPainter &painter, QPoint origin, int notificationHeight) const;
+    bool panelPaintedByWindow = false;
     int targetHeight() const;
     void arrange();
     void preload();
@@ -266,12 +269,18 @@ public:
     RibbonWindow *showWindow(const QString &key, std::function<RibbonWindow *()> factory,
                              Status status = Standard, const QVariantMap &args = {});
 protected:
+    bool event(QEvent *) override;
+    bool eventFilter(QObject *, QEvent *) override;
     void paintEvent(QPaintEvent *) override;
     void changeEvent(QEvent *) override;
     void showEvent(QShowEvent *) override;
     void resizeEvent(QResizeEvent *) override;
     void closeEvent(QCloseEvent *) override;
 private:
+    void queueMessageLayout();
+    void layoutMessages();
+    QWidget *messageSpace = nullptr;
+    bool messageLayoutPending = false;
     void updateFrame();
     RibbonTitleBar *title;
     QVBoxLayout *content;

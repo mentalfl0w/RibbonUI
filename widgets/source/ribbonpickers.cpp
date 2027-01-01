@@ -9,11 +9,52 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QProxyStyle>
 #include <QSignalBlocker>
 #include <QStyleOptionSpinBox>
 
 namespace Ribbon {
 namespace {
+
+class RibbonSpinStyle final : public QProxyStyle
+{
+public:
+    RibbonSpinStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+
+    QRect subControlRect(ComplexControl control, const QStyleOptionComplex *option,
+                         SubControl part, const QWidget *widget) const override
+    {
+        if (control != CC_SpinBox)
+            return QProxyStyle::subControlRect(control, option, part, widget);
+        const QRect bounds = option->rect;
+        const int half = bounds.height() / 2;
+        QRect area;
+        switch (part) {
+        case SC_SpinBoxUp: area = {bounds.width() - 19, 1, 18, half - 1}; break;
+        case SC_SpinBoxDown: area = {bounds.width() - 19, half, 18, bounds.height() - half - 1}; break;
+        case SC_SpinBoxEditField: area = {1, 1, bounds.width() - 21, bounds.height() - 2}; break;
+        default: return QProxyStyle::subControlRect(control, option, part, widget);
+        }
+        area.translate(bounds.topLeft());
+        return visualRect(option->direction, bounds, area);
+    }
+
+    SubControl hitTestComplexControl(ComplexControl control, const QStyleOptionComplex *option,
+                                     const QPoint &point, const QWidget *widget) const override
+    {
+        if (control == CC_SpinBox) {
+            const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+            if (spin && spin->buttonSymbols != QAbstractSpinBox::NoButtons) {
+                for (const auto part : {SC_SpinBoxUp, SC_SpinBoxDown}) {
+                    if (subControlRect(control, option, part, widget).contains(point))
+                        return part;
+                }
+            }
+            return SC_None;
+        }
+        return QProxyStyle::hitTestComplexControl(control, option, point, widget);
+    }
+};
 
 class PickerAction : public QPushButton
 {
@@ -93,18 +134,25 @@ public:
 
 RibbonSpinBox::RibbonSpinBox(QWidget *parent) : QSpinBox(parent)
 {
-    setFixedHeight(30);
+    auto *spinStyle = new RibbonSpinStyle;
+    spinStyle->setParent(this);
+    setStyle(spinStyle);
+    setMinimumHeight(25);
+    setMaximumHeight(30);
+    setAttribute(Qt::WA_Hover);
     setKeyboardTracking(false);
     QFont f = font();
     f.setPixelSize(13);
     setFont(f);
-    lineEdit()->setTextMargins(6, 0, 0, 0);
+    lineEdit()->setFrame(false);
+    lineEdit()->setStyleSheet(QStringLiteral("QLineEdit { background: transparent; border: 0; }"));
+    lineEdit()->setTextMargins(9, 0, 0, 0);
 }
 
 void RibbonSpinBox::setIconSource(int value)
 {
     glyph = value;
-    lineEdit()->setTextMargins(glyph ? 22 : 6, 0, 0, 0);
+    lineEdit()->setTextMargins(glyph ? 25 : 9, 0, 0, 0);
     update();
 }
 
@@ -119,17 +167,26 @@ void RibbonSpinBox::paintEvent(QPaintEvent *)
     p.setBrush(c.field);
     const int r = Metrics{}.fieldRadius;
     p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), r, r);
-    if (glyph)
-        widgetIcon(glyph, 14, c.ink).paint(&p, 6, (height() - 14) / 2, 14, 14);
-    for (auto part : {QStyle::SC_SpinBoxUp, QStyle::SC_SpinBoxDown}) {
+    if (glyph) {
+        const QRect leading = QStyle::visualRect(layoutDirection(), rect(),
+                                                 QRect(6, (height() - 16) / 2, 16, 16));
+        widgetIcon(glyph, 16, c.ink).paint(&p, leading);
+    }
+    if (buttonSymbols() == NoButtons)
+        return;
+    for (const auto part : {QStyle::SC_SpinBoxUp, QStyle::SC_SpinBoxDown}) {
         const QRect box = style()->subControlRect(QStyle::CC_SpinBox, &opt, part, this);
-        if (opt.activeSubControls & part)
-            p.fillRect(box, opt.state & QStyle::State_Sunken ? c.flatPressed : c.flatHover);
-        const QPoint center = box.center();
-        const int dy = part == QStyle::SC_SpinBoxUp ? 1 : -1;
-        p.setPen(QPen(isEnabled() ? c.ink : c.disabled, 0.7));
-        p.drawLine(center + QPoint(-2, dy), center + QPoint(0, -dy));
-        p.drawLine(center + QPoint(2, dy), center + QPoint(0, -dy));
+        const bool up = part == QStyle::SC_SpinBoxUp;
+        const bool available = isEnabled() && opt.stepEnabled.testFlag(up ? StepUpEnabled : StepDownEnabled);
+        if (available && opt.activeSubControls.testFlag(part)) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(opt.state.testFlag(QStyle::State_Sunken) ? c.flatPressed : c.flatHover);
+            p.drawRoundedRect(box, Metrics{}.splitRadius, Metrics{}.splitRadius);
+        }
+        const QRect glyphBox(box.x() + (box.width() - 10) / 2,
+                             box.y() + (box.height() - 10) / 2, 10, 10);
+        widgetIcon(codepoint(up ? Icon::ChevronUp : Icon::ChevronDown), 10,
+                   available ? c.ink : c.disabled).paint(&p, glyphBox);
     }
 }
 

@@ -1,5 +1,6 @@
 #include "ribboncontrols.h"
 #include "ribbonpickers.h"
+#include "ribbonicons.h"
 #include <QAbstractButton>
 #include <QCalendarWidget>
 #include <QMenu>
@@ -30,6 +31,23 @@ private slots:
         QTest::keyClicks(&edit, "Ribbon");
         QCOMPARE(edit.text(), QStringLiteral("Ribbon"));
         QVERIFY(!panel.grab().isNull());
+    }
+
+    void compactSpinButtons()
+    {
+        RibbonSpinBox input;
+        input.setFixedSize(90, 25);
+        input.setIconSource(codepoint(Icon::DataPie));
+        input.setRange(0, 2);
+        input.show();
+        QTest::mouseClick(&input, Qt::LeftButton, Qt::NoModifier, QPoint(80, 6));
+        QCOMPARE(input.value(), 1);
+        QTest::mouseClick(&input, Qt::LeftButton, Qt::NoModifier, QPoint(80, 18));
+        QCOMPARE(input.value(), 0);
+        QTest::mouseClick(&input, Qt::LeftButton, Qt::NoModifier, QPoint(80, 18));
+        QCOMPARE(input.value(), 0);
+        QTest::keyClick(&input, Qt::Key_Up);
+        QCOMPARE(input.value(), 1);
     }
 
     void monthEnds()

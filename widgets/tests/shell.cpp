@@ -49,6 +49,11 @@ private slots:
                     QCOMPARE(shot.pixelColor(x, y).alpha(), 0);
             }
         }
+        const QColor blue("#2C59B7");
+        setWidgetTheme(&window, true, true, blue);
+        const auto darkShot = window.grab().toImage();
+        const QColor darkBorder = widgetPalette(&window).windowBorder;
+        QCOMPARE(darkShot.pixelColor(darkShot.width() / 2, 0), darkBorder);
         window.showMaximized();
         QTRY_COMPARE(window.borderWidth(), 0);
         QCOMPARE(window.borderRadius(), 0);
@@ -56,6 +61,10 @@ private slots:
         window.showNormal();
         QTRY_COMPARE(window.borderWidth(), 1);
         QTRY_COMPARE(window.titleBar()->y(), 1);
+        const auto restored = window.grab().toImage();
+        QCOMPARE(restored.pixelColor(restored.width() / 2, 0), darkBorder);
+        if (window.borderRadius() > 0)
+            QCOMPARE(restored.pixelColor(0, 0).alpha(), 0);
         window.showFullScreen();
         QTRY_COMPARE(window.borderWidth(), 0);
         QCOMPARE(window.borderRadius(), 0);
@@ -69,6 +78,29 @@ private slots:
         QCOMPARE(window.borderWidth(), 0);
         QCOMPARE(tabs->height(), 180);
         QVERIFY(view->backgroundVisible());
+    }
+
+    void notificationAnchors()
+    {
+        RibbonWindow window;
+        auto *tabs = new RibbonTabBar;
+        auto *group = new RibbonMessageBarGroup;
+        auto *paper = new RibbonView;
+        group->animationTime = 0;
+        window.setTabBar(tabs);
+        window.setMessageBar(group);
+        window.setView(paper);
+        setWidgetTheme(&window, true, true);
+        window.show();
+        group->showMessage(RibbonMessageBar::Info, "First");
+        group->showMessage(RibbonMessageBar::Error, "Second");
+        QTRY_COMPARE(group->y(), tabs->geometry().bottom() + 1 - 10);
+        QTRY_COMPARE(paper->y(), group->y() + group->currentMessageHeight());
+        group->setFolded(false);
+        QTRY_COMPARE(group->y(), tabs->geometry().bottom() + 1);
+        QTRY_COMPARE(paper->y(), group->y());
+        group->clearMessages();
+        QTRY_COMPARE(group->height(), 0);
     }
 
     void pageLifetime()
