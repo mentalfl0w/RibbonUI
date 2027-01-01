@@ -5,18 +5,12 @@
 #ifndef RIBBONUI_API
 #  ifdef RIBBONUI_BUILD_STATIC_LIB
 #    define RIBBONUI_API
-#  else // RIBBONUI_BUILD_STATIC_LIB
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
-#    ifdef RIBBONUI_LIBRARY
-#      define RIBBONUI_API Q_DECL_EXPORT
-#    else // RIBBONUI_LIBRARY
-#      define RIBBONUI_API Q_DECL_IMPORT
-#    endif // RIBBONUI_LIBRARY
-#else
-#define RIBBONUI_API
+#  elif defined(RIBBONUI_LIBRARY)
+#    define RIBBONUI_API Q_DECL_EXPORT
+#  else
+#    define RIBBONUI_API Q_DECL_IMPORT
+#  endif
 #endif
-#  endif // RIBBONUI_BUILD_STATIC_LIB
-#endif // RIBBONUI_API
 
 namespace RibbonUIQML {
 
