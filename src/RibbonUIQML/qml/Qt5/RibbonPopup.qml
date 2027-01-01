@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.15
 import QtQuick.Window 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 import QtGraphicalEffects 1.15
 
 Popup {
@@ -10,8 +10,8 @@ Popup {
     padding: 0
     modal: true
     parent: Overlay.overlay
-    x: (Overlay.overlay.width - width) / 2
-    y: (Overlay.overlay.height - height) / 2
+    x: parent ? (parent.width - width) / 2 : 0
+    y: parent ? (parent.height - height) / 2 : 0
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     property bool showCloseBtn: true
     property bool blurEnabled: false
@@ -124,8 +124,8 @@ Popup {
         popup.contentItem.args = args
         if (content instanceof Component)
         {
+            contentSource = ""
             contentItems = content
-            content.parent = popup
         }
         else
         {

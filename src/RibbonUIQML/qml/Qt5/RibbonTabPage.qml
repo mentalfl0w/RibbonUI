@@ -1,10 +1,11 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Window 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     id: control
+    property bool designCanvas: false
     property int delegateCount: 0
     property string title
     required default property Component content
@@ -13,9 +14,9 @@ Item {
     property int preloadDelay: 0
     property bool needActive: SwipeView.isCurrentItem || SwipeView.isNextItem || SwipeView.isPreviousItem
     // Preloaded neighbours must not keep the render loop busy.
-    readonly property bool animationsActive: SwipeView.isCurrentItem && visible
+    readonly property bool animationsActive: designCanvas || (SwipeView.isCurrentItem && visible
                                              && !!Window.window && Window.window.visible
-                                             && Window.window.visibility !== Window.Minimized
+                                             && Window.window.visibility !== Window.Minimized)
     property var delegateList: []
 
     readonly property var contentItem: main_loader.item ? main_loader.item.containerItem : undefined
@@ -34,17 +35,17 @@ Item {
         id: main_loader
         property bool admitted: false
         readonly property bool selected: control.SwipeView.isCurrentItem
-        active: control.needActive && (control.preloadDelay <= 0 || !control.SwipeView.view
+        active: control.designCanvas || control.needActive && (control.preloadDelay <= 0 || !control.SwipeView.view
                                        || selected || admitted)
         // Preload the controls, but don't rasterize a delayed page outside
         // the clipped list. During a slide keep both intersecting pages live.
         readonly property Item viewport: control.SwipeView.view ? control.SwipeView.view.contentItem : null
-        visible: control.preloadDelay <= 0 || selected || !(viewport instanceof ListView)
+        visible: control.designCanvas || control.preloadDelay <= 0 || selected || !(viewport instanceof ListView)
                  || !viewport.clip || control.parent !== viewport.contentItem
                  || (control.x < viewport.contentX + viewport.width && control.x + control.width > viewport.contentX
                      && control.y < viewport.contentY + viewport.height && control.y + control.height > viewport.contentY)
         anchors.fill: parent
-        asynchronous: control.preloadDelay <= 0 || !selected
+        asynchronous: !control.designCanvas && (control.preloadDelay <= 0 || !selected)
         onLoaded: admitted = true
         onActiveChanged: if (!active) admitted = false
         Timer {
@@ -73,7 +74,7 @@ Item {
                     Loader{
                         required property var modelData
                         height: container.height
-                        active: control.needActive
+                        active: control.designCanvas || control.needActive
                         sourceComponent: control.delegateList[modelData.index].content
                         onLoaded: view.loadedItem++
                     }

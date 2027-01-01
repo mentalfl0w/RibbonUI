@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Window
-import RibbonUIQML 1.3
+import RibbonUI
 import Qt5Compat.GraphicalEffects
 
 Popup {
@@ -124,8 +124,8 @@ Popup {
         popup.contentItem.args = args
         if (content instanceof Component)
         {
+            contentSource = ""
             contentItems = content
-            content.parent = popup
         }
         else
         {

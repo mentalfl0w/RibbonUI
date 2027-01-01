@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     width: 360

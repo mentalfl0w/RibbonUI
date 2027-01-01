@@ -2,16 +2,20 @@
 #include "ribbonwidgettheme.h"
 #include <QAbstractButton>
 #include <QCalendarWidget>
-#include <QMenu>
+#include <QScreen>
 #include <QPushButton>
-#include <QWidgetAction>
 #include <QGridLayout>
+#include <QGuiApplication>
+#include <QHeaderView>
+#include <QTableView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QPainterPath>
 #include <QProxyStyle>
 #include <QSignalBlocker>
 #include <QStyleOptionSpinBox>
+#include <QTextCharFormat>
 
 namespace RibbonUIWidget {
 namespace {
@@ -86,6 +90,9 @@ protected:
             f.setPixelSize(13);
             p.setFont(f);
             p.drawText(rect().adjusted(28, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, text());
+            const auto icon = isChecked() ? RibbonUICore::Icon::ChevronUp : RibbonUICore::Icon::ChevronDown;
+            widgetIcon(RibbonUICore::codepoint(icon), 12, c.muted)
+                .paint(&p, QRect(width() - 12, (height() - 12) / 2, 12, 12));
         }
     }
 };
@@ -98,6 +105,80 @@ protected:
     void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), widgetPalette(this).line); }
 };
 
+class PickerCalendar : public QCalendarWidget
+{
+public:
+    using QCalendarWidget::QCalendarWidget;
+
+protected:
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    void paintCell(QPainter *painter, const QRect &rect, const QDate &date) const override
+#else
+    void paintCell(QPainter *painter, const QRect &rect, QDate date) const override
+#endif
+    {
+        const auto c = widgetPalette(this);
+        const bool modern = widgetModern(this);
+        const bool selected = date == selectedDate();
+        const bool today = date == QDate::currentDate();
+        const bool currentMonth = date.month() == monthShown() && date.year() == yearShown();
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->fillRect(rect, c.panel);
+        if (selected || today) {
+            painter->setPen(selected && modern ? Qt::NoPen : QPen(c.fieldFocus));
+            painter->setBrush(selected ? (modern ? c.accent : c.selection) : QColor(Qt::transparent));
+            const int radius = modern ? RibbonUICore::Metrics{}.fieldRadius : 2;
+            painter->drawRoundedRect(QRectF(rect).adjusted(2, 2, -2, -2), radius, radius);
+        }
+        painter->setPen(selected && modern ? c.onAccent : (currentMonth || selected ? c.ink : c.muted));
+        painter->drawText(rect, Qt::AlignCenter, locale().toString(date.day()));
+        painter->restore();
+    }
+};
+
+class PickerCalendarPopup : public QWidget
+{
+public:
+    explicit PickerCalendarPopup(QWidget *parent)
+        : QWidget(parent, Qt::Popup | Qt::FramelessWindowHint)
+    {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setObjectName(QStringLiteral("calendarPopup"));
+    }
+
+protected:
+    int cornerRadius() const
+    {
+        const RibbonUICore::Metrics metrics;
+        return widgetModern(this) ? metrics.panelRadius : metrics.menuRadius;
+    }
+
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        // X11 desktops without a compositor need a window shape for the corners.
+        if (QGuiApplication::platformName() == QStringLiteral("xcb")) {
+            QPainterPath outline;
+            outline.addRoundedRect(QRectF(rect()), cornerRadius(), cornerRadius());
+            setMask(QRegion(outline.toFillPolygon().toPolygon()));
+        }
+    }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        const auto c = widgetPalette(this);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (QGuiApplication::platformName() == QStringLiteral("xcb"))
+            painter.fillRect(rect(), c.canvas);
+        painter.setPen(widgetModern(this) ? c.stroke : c.classicBorder);
+        painter.setBrush(c.panel);
+        const int radius = cornerRadius();
+        painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), radius, radius);
+    }
+};
+
 class Chip : public QAbstractButton
 {
 public:
@@ -108,12 +189,14 @@ public:
     }
     QColor shade;
     bool preview = false;
+    bool shadeBand = false;
 
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const auto c = widgetPalette(this);
+        const bool modern = widgetModern(this);
         if (!isEnabled())
             p.setOpacity(0.4);
         if (!preview) {
@@ -121,13 +204,19 @@ public:
             p.setPen(stroke ? QPen(c.accent, stroke) : QPen(Qt::NoPen));
             p.setBrush(isDown() ? c.pressed : underMouse() ? c.hover : QColor(Qt::transparent));
             const qreal d = stroke / 2.0;
-            p.drawRoundedRect(QRectF(rect()).adjusted(d, d, -d, -d), 4, 4);
+            const int radius = modern ? 4 : 2;
+            p.drawRoundedRect(QRectF(rect()).adjusted(d, d, -d, -d), radius, radius);
         }
         p.setPen(c.stroke);
         p.setBrush(shade);
         const qreal d = preview ? 0.5 : 2.5;
-        const int radius = preview ? 2 : 1;
-        p.drawRoundedRect(QRectF(rect()).adjusted(d, d, -d, -d), radius, radius);
+        const int radius = modern || preview ? 2 : 0;
+        const qreal inset = modern && shadeBand && !isChecked() && !hasFocus() && !underMouse() ? .5 : d;
+        const QRectF fill = QRectF(rect()).adjusted(d, inset, -d, -inset);
+        if (modern && shadeBand)
+            p.drawRect(fill);
+        else
+            p.drawRoundedRect(fill, radius, radius);
     }
 };
 }
@@ -154,6 +243,21 @@ void RibbonSpinBox::setIconSource(int value)
     glyph = value;
     lineEdit()->setTextMargins(glyph ? 25 : 9, 0, 0, 0);
     update();
+}
+
+void RibbonSpinBox::changeEvent(QEvent *event)
+{
+    QSpinBox::changeEvent(event);
+    if (event->type() != QEvent::PaletteChange && event->type() != QEvent::StyleChange)
+        return;
+
+    const auto colors = widgetPalette(this);
+    QPalette editorPalette = lineEdit()->palette();
+    editorPalette.setColor(QPalette::Text, colors.ink);
+    editorPalette.setColor(QPalette::Disabled, QPalette::Text, colors.disabled);
+    editorPalette.setColor(QPalette::Highlight, colors.selection);
+    editorPalette.setColor(QPalette::HighlightedText, colors.ink);
+    lineEdit()->setPalette(editorPalette);
 }
 
 void RibbonSpinBox::paintEvent(QPaintEvent *)
@@ -223,6 +327,7 @@ void RibbonSwatchColorPicker::setColors(const QList<QColor> &colors)
         const QColor color = colors.at(i);
         auto tile = new Chip(color, this);
         tile->setFixedSize(24, 22);
+        tile->shadeBand = colors.size() == 60 && i >= 10;
         tile->setCheckable(true);
         tile->setChecked(selected == color);
         grid->addWidget(tile, i / 10, i % 10);
@@ -283,6 +388,7 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
     more->setObjectName(QStringLiteral("moreColors"));
     more->setFlat(true);
     more->setFixedSize(240, 30);
+    more->setCheckable(true);
     auto preview = new Chip(currentColor(), more);
     preview->preview = true;
     preview->setGeometry(0, 6, 20, 18);
@@ -292,7 +398,7 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
     editor = new QWidget(this);
     editor->hide();
     column->addWidget(editor);
-    connect(more, &QPushButton::clicked, this, [this] { setExpanded(!isExpanded()); });
+    connect(more, &QPushButton::clicked, this, &RibbonColorPicker::setExpanded);
     auto grid = new QGridLayout(editor);
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setSpacing(4);
@@ -302,7 +408,7 @@ RibbonColorPicker::RibbonColorPicker(QWidget *parent) : QWidget(parent)
         text->setFixedWidth(14);
         auto spin = channels[i] = new RibbonSpinBox(this);
         spin->setAccessibleName(label);
-        spin->setFixedWidth(100);
+        spin->setFixedSize(100, 30);
         spin->setRange(0, 255);
         grid->addWidget(text, i / 2, 2 * (i % 2));
         grid->addWidget(spin, i / 2, 2 * (i % 2) + 1);
@@ -333,6 +439,7 @@ bool RibbonColorPicker::isExpanded() const { return !editor->isHidden(); }
 void RibbonColorPicker::setExpanded(bool expanded)
 {
     editor->setVisible(expanded);
+    findChild<QAbstractButton *>("moreColors")->setChecked(expanded);
 }
 
 void RibbonColorPicker::paintEvent(QPaintEvent *)
@@ -341,8 +448,11 @@ void RibbonColorPicker::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const auto c = widgetPalette(this);
     p.setBrush(c.panel);
-    p.setPen(c.stroke);
-    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 8, 8);
+    const bool modern = widgetModern(this);
+    p.setPen(modern ? c.stroke : c.classicBorder);
+    const RibbonUICore::Metrics metrics;
+    const int radius = modern ? metrics.panelRadius : metrics.menuRadius;
+    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), radius, radius);
 }
 
 RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
@@ -373,40 +483,120 @@ RibbonDatePicker::RibbonDatePicker(QWidget *parent) : QWidget(parent)
     trigger->setFixedSize(30, 30);
     trigger->setAccessibleName(tr("Calendar"));
     row->addWidget(trigger);
-    auto menu = new QMenu(this);
-    auto action = new QWidgetAction(menu);
-    auto calendar = new QCalendarWidget;
+    auto popup = new PickerCalendarPopup(this);
+    auto layout = new QVBoxLayout(popup);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(0);
+    layout->setSizeConstraint(QLayout::SetFixedSize);
+
+    auto nav = new QHBoxLayout;
+    nav->setSpacing(0);
+    auto monthName = new QLabel(popup);
+    auto headingFont = monthName->font();
+    headingFont.setPixelSize(14);
+    headingFont.setWeight(QFont::DemiBold);
+    monthName->setFont(headingFont);
+    monthName->setAlignment(Qt::AlignCenter);
+    monthName->setFixedSize(180, 36);
+    auto previous = new QPushButton(QStringLiteral("‹"), popup);
+    auto next = new QPushButton(QStringLiteral("›"), popup);
+    previous->setObjectName(QStringLiteral("previousMonth"));
+    next->setObjectName(QStringLiteral("nextMonth"));
+    previous->setAccessibleName(tr("Previous month"));
+    next->setAccessibleName(tr("Next month"));
+    for (auto button : {previous, next})
+        button->setFixedSize(36, 36);
+    nav->addWidget(previous);
+    nav->addWidget(monthName);
+    nav->addWidget(next);
+    layout->addLayout(nav);
+
+    auto calendar = new PickerCalendar(popup);
+    calendar->setFixedSize(252, 222);
+    auto calendarFont = calendar->font();
+    calendarFont.setPixelSize(13);
+    calendar->setFont(calendarFont);
     calendar->setDateRange(QDate(1, 1, 1), QDate(9999, 12, 31));
+    calendar->setNavigationBarVisible(false);
+    calendar->setFirstDayOfWeek(locale().firstDayOfWeek());
     calendar->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
     calendar->setGridVisible(false);
-    auto refreshColors = [this, calendar] {
-        const auto c = widgetPalette(this);
-        QPalette colors = this->palette();
-        colors.setColor(QPalette::Highlight, c.accent);
-        colors.setColor(QPalette::HighlightedText, c.onAccent);
-        colors.setColor(QPalette::Base, c.panel);
-        calendar->setPalette(colors);
+    if (auto *grid = calendar->findChild<QTableView *>()) {
+        grid->setFrameShape(QFrame::NoFrame);
+        grid->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+        grid->verticalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    }
+    layout->addWidget(calendar);
+    auto line = new PickerRule(popup);
+    line->setFixedHeight(1);
+    layout->addWidget(line);
+    auto today = new QPushButton(tr("Today"), popup);
+    today->setObjectName(QStringLiteral("calendarToday"));
+    today->setFixedHeight(30);
+    layout->addWidget(today, 0, Qt::AlignRight);
+
+    const auto updateHeading = [calendar, monthName, previous, next] {
+        const QDate month(calendar->yearShown(), calendar->monthShown(), 1);
+        monthName->setText(calendar->locale().toString(month, QStringLiteral("MMMM yyyy")));
+        previous->setEnabled(month > QDate(1, 1, 1));
+        next->setEnabled(month < QDate(9999, 12, 1));
     };
-    connect(menu, &QMenu::aboutToShow, this, refreshColors);
-    calendar->setStyleSheet(QStringLiteral("#qt_calendar_navigationbar {background:palette(base);}"
-                                           "QToolButton {color:palette(text); padding:4px;}"));
-    action->setDefaultWidget(calendar);
-    menu->addAction(action);
-    connect(trigger, &QPushButton::clicked, this, [this, menu, calendar, trigger] {
+    connect(calendar, &QCalendarWidget::currentPageChanged, popup, updateHeading);
+    connect(previous, &QPushButton::clicked, calendar, &QCalendarWidget::showPreviousMonth);
+    connect(next, &QPushButton::clicked, calendar, &QCalendarWidget::showNextMonth);
+    connect(trigger, &QPushButton::clicked, this,
+            [this, popup, calendar, trigger, updateHeading, layout, monthName, previous, next, today] {
+        const bool modern = widgetModern(this);
+        setWidgetTheme(popup, widgetDark(this), modern, widgetAccent(this));
+        layout->setContentsMargins(10, modern ? 10 : 8, 10, modern ? 10 : 8);
+        monthName->setFixedHeight(modern ? 36 : 34);
+        previous->setFixedHeight(monthName->height());
+        next->setFixedHeight(monthName->height());
+        calendar->setFixedHeight(modern ? 222 : 206);
+        today->setFixedHeight(modern ? 30 : 26);
+        const auto c = widgetPalette(this);
+        QTextCharFormat weekday;
+        weekday.setForeground(c.muted);
+        for (int day = Qt::Monday; day <= Qt::Sunday; ++day)
+            calendar->setWeekdayTextFormat(static_cast<Qt::DayOfWeek>(day), weekday);
+        popup->setStyleSheet(QStringLiteral(
+            "QLabel { color: %1; }"
+            "QPushButton { background: transparent; border: 1px solid transparent; border-radius: 4px;"
+            " color: %1; padding: 0 8px; font-size: 13px; }"
+            "QPushButton:hover { background: %2; } QPushButton:pressed { background: %3; }"
+            "QPushButton:focus { border-color: %4; } QPushButton:disabled { color: %5; }"
+            "QPushButton#previousMonth, QPushButton#nextMonth { font-size: 20px; }"
+            "QCalendarWidget QTableView { background: %6; alternate-background-color: %6; color: %7; }")
+            .arg(c.ink.name(), c.hover.name(), c.pressed.name(), c.fieldFocus.name(),
+                 c.disabled.name(), c.panel.name(), c.muted.name()));
         calendar->setSelectedDate(currentDate());
         calendar->showSelectedDate();
-        menu->popup(trigger->mapToGlobal(QPoint(trigger->width() - menu->sizeHint().width(), 34)));
-        calendar->setFocus();
+        updateHeading();
+        popup->adjustSize();
+        const auto *screen = trigger->screen();
+        const QRect available = screen->availableGeometry();
+        QPoint position = trigger->mapToGlobal(QPoint(trigger->width() - popup->width(), 34));
+        if (position.y() + popup->height() > available.bottom() + 1)
+            position.setY(trigger->mapToGlobal(QPoint(0, -popup->height() - 4)).y());
+        position.setX(qBound(available.left(), position.x(),
+                             qMax(available.left(), available.right() + 1 - popup->width())));
+        position.setY(qBound(available.top(), position.y(),
+                             qMax(available.top(), available.bottom() + 1 - popup->height())));
+        popup->move(position);
+        popup->show();
+        calendar->setFocus(Qt::PopupFocusReason);
     });
-    auto choose = [this, menu](QDate date) {
-        if (!menu->isVisible())
+    const auto choose = [this, popup, trigger](QDate date) {
+        if (!popup->isVisible())
             return;
-        menu->close();
         setCurrentDate(date);
+        popup->hide();
+        trigger->setFocus(Qt::PopupFocusReason);
         emit activated(date);
     };
     connect(calendar, &QCalendarWidget::clicked, this, choose);
     connect(calendar, &QCalendarWidget::activated, this, choose);
+    connect(today, &QPushButton::clicked, this, [choose] { choose(QDate::currentDate()); });
     setCurrentDate(QDate::currentDate());
 }
 

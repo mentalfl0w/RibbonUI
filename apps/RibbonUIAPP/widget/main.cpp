@@ -99,9 +99,8 @@ int main(int argc, char **argv)
     window.setTabBar(tabs);
     auto *test = button("Test Button 1", RibbonUICore::Icon::Alert);
     test->setCheckable(true);
-    auto *custom = button("Custom colors");
+    auto *custom = button("Custom colors", RibbonUICore::Icon::Color);
     custom->setCheckable(true);
-    custom->setChecked(true);
     tabs->rightToolBar()->addWidget(custom);
     tabs->rightToolBar()->addWidget(test);
     tour->addStep(tabs, "Tab Bar", "A tab bar for window, let user choose the controllers.");

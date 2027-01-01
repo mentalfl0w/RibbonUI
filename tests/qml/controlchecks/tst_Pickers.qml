@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.2
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     width: 360
@@ -8,6 +8,7 @@ Item {
     RibbonColorPicker { id: picker }
     RibbonDatePicker { id: calendar; y: 400 }
     SignalSpy { id: edits; target: picker; signalName: "activated" }
+    SignalSpy { id: dateEdits; target: calendar; signalName: "activated" }
     TestCase {
         name: "Pickers"
         when: windowShown
@@ -22,6 +23,13 @@ Item {
             keyClick(Qt.Key_Escape)
             tryCompare(popup, "visible", false)
             compare(calendar.currentDate.getDate(), 29)
+            mouseClick(findChild(calendar, "calendarButton"))
+            tryCompare(popup, "opened", true)
+            dateEdits.clear()
+            mouseClick(findChild(calendar, "calendarToday"))
+            tryCompare(popup, "visible", false)
+            compare(calendar.currentDate.toDateString(), new Date().toDateString())
+            compare(dateEdits.count, 1)
         }
         function test_monthEnds() {
             calendar.currentDate = new Date(2024, 0, 31)

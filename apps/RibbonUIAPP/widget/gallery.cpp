@@ -1,6 +1,8 @@
 #include "gallery.h"
+#include <RibbonUIWidget/ribbonwidgettheme.h>
 
 #include <QButtonGroup>
+#include <QDate>
 #include <QDoubleValidator>
 #include <QLineEdit>
 #include <QRandomGenerator>
@@ -223,10 +225,76 @@ private:
     QDoubleValidator decimalValidator{0.0, 0.99, 2};
 };
 
+static RibbonPopup *popupFor(RibbonTabPage *page);
+
+enum class GalleryPicker { Swatches, Color, Date };
+
+static void showPicker(RibbonTabPage *page, GalleryPicker kind)
+{
+    auto *panel = new QWidget;
+    auto *layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(18, 12, 18, 18);
+    layout->setSpacing(12);
+
+    auto *heading = new QLabel(panel);
+    auto font = heading->font();
+    font.setPixelSize(16);
+    heading->setFont(font);
+    layout->addWidget(heading);
+
+    if (kind == GalleryPicker::Date) {
+        heading->setText("Date Picker");
+        auto *picker = new RibbonDatePicker(panel);
+        picker->setObjectName(QStringLiteral("galleryDatePicker"));
+        const auto previous = page->property("galleryDate").toDate();
+        if (previous.isValid())
+            picker->setCurrentDate(previous);
+        QObject::connect(picker, &RibbonDatePicker::activated, page, [page](QDate value) {
+            page->setProperty("galleryDate", value);
+        });
+        layout->addWidget(picker, 0, Qt::AlignLeft);
+    } else {
+        const auto previous = page->property("galleryColor").value<QColor>();
+        const QColor color = previous.isValid() ? previous : QColor("#156082");
+        const auto saveColor = [page](QColor value) { page->setProperty("galleryColor", value); };
+        if (kind == GalleryPicker::Color) {
+            heading->setText("Color Picker");
+            auto *picker = new RibbonColorPicker(panel);
+            picker->setObjectName(QStringLiteral("galleryColorPicker"));
+            picker->setCurrentColor(color);
+            QObject::connect(picker, &RibbonColorPicker::activated, page, saveColor);
+            layout->addWidget(picker, 0, Qt::AlignLeft);
+        } else {
+            heading->setText("Theme Swatches");
+            auto *picker = new RibbonSwatchColorPicker(panel);
+            picker->setObjectName(QStringLiteral("gallerySwatchPicker"));
+            picker->setCurrentColor(color);
+            QObject::connect(picker, &RibbonSwatchColorPicker::activated, page, saveColor);
+            layout->addWidget(picker, 0, Qt::AlignLeft);
+        }
+        panel->setMinimumWidth(300);
+    }
+    setWidgetTheme(panel, widgetDark(page), widgetModern(page), widgetAccent(page));
+    popupFor(page)->showContent(panel);
+}
+
 void inputPage(RibbonTabPage *page)
 {
     auto *lines = group(page, "Line Edit", 332);
     lines->contentLayout()->setSpacing(10);
+    auto *pickers = column(group(page, "Pickers", 160), 6);
+    const auto addPicker = [page, pickers](GalleryPicker kind, const QString &label,
+                                          RibbonUICore::Icon icon, const char *name) {
+        auto *command = button(label, icon);
+        command->setObjectName(QString::fromLatin1(name));
+        pickers->addWidget(command);
+        QObject::connect(command, &RibbonButton::clicked, page, [page, kind] {
+            showPicker(page, kind);
+        });
+    };
+    addPicker(GalleryPicker::Swatches, "Theme Swatches", RibbonUICore::Icon::ColorFill, "galleryOpenSwatches");
+    addPicker(GalleryPicker::Color, "Color Picker", RibbonUICore::Icon::Color, "galleryOpenColor");
+    addPicker(GalleryPicker::Date, "Date Picker", RibbonUICore::Icon::Calendar, "galleryOpenDate");
     auto *multiline = group(page, "Text Edit", 332);
     multiline->contentLayout()->setSpacing(10);
     auto *boxes = group(page, "Combo Box", 362);
@@ -367,6 +435,8 @@ static void showTable(RibbonPopup *popup, RibbonMessageBarGroup *messages)
     auto *panel = new QWidget;
     auto *layout = examplePanel(panel, "Table View Example");
     auto *table = new RibbonTableView;
+    table->viewport()->setAutoFillBackground(false);
+    table->viewport()->setAttribute(Qt::WA_OpaquePaintEvent, false);
     table->setFixedHeight(400);
     layout->addWidget(table);
     table->setColumnsData({"name", "price", "action"});

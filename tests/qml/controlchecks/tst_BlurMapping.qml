@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Window 2.15
 import QtTest 1.2
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     width: 540

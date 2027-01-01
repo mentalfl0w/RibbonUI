@@ -17,7 +17,7 @@ QString RibbonTheme::iconFontFamily() const
     // QFontDatabase is application-wide. Every icon uses the same bundled face.
     static const QString family = []() {
         const int id = QFontDatabase::addApplicationFont(
-            QStringLiteral(":/qt/qml/RibbonUIQML/resources/FluentSystemIcons-Resizable.ttf"));
+            QStringLiteral(":/qt/qml/RibbonUI/resources/FluentSystemIcons-Resizable.ttf"));
         return QFontDatabase::applicationFontFamilies(id).value(0);
     }();
     return family;

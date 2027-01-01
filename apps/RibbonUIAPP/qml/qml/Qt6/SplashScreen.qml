@@ -1,10 +1,10 @@
 import QtQuick
-import RibbonUIQML 1.3
+import RibbonUI
 import RibbonUIAPP
 
 RibbonSplashScreen {
     id: root
-    homeUrl: "qrc:/qt/qml/RibbonUIAPP/example.qml"
+    homeUrl: Qt.resolvedUrl("example.qml")
     homeArgs: ({ deferShowUntilIncubated: true })
     delayMS: 0
     releaseContentOnFinish: true

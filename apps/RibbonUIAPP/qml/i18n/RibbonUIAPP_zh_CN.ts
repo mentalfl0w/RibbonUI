@@ -607,6 +607,22 @@
         <source>Open Table View</source>
         <translation>打开表格视图</translation>
     </message>
+    <message>
+        <source>Pickers</source>
+        <translation>选择器</translation>
+    </message>
+    <message>
+        <source>Theme Swatches</source>
+        <translation>主题色板</translation>
+    </message>
+    <message>
+        <source>Color Picker</source>
+        <translation>颜色选择器</translation>
+    </message>
+    <message>
+        <source>Date Picker</source>
+        <translation>日期选择器</translation>
+    </message>
 </context>
 <context>
     <name>about</name>

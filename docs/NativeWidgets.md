@@ -51,7 +51,7 @@ int main(int argc, char **argv)
 
 ## 组件映射
 
-以下 59 个类型均与 QML 文件同名，位于 C++ 命名空间 `Ribbon`。引入 `ribbonwidgets.h` 或对应的独立头文件。带界面的类型继承 QWidget 或其子类，属性容器、引导步骤、表格委托与阴影分别使用对应的原生 Qt 基类。
+以下 59 个类型均与 QML 组件同名，位于 C++ 命名空间 `RibbonUIWidget`。引入 `ribbonwidgets.h` 或对应的独立头文件。带界面的类型继承 QWidget 或其子类，属性容器、引导步骤、表格委托与阴影分别使用对应的原生 Qt 基类。
 
 ### [窗口、功能区和后台导航](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonshell.h)
 

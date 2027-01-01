@@ -89,27 +89,32 @@ public:
 void RibbonDelegateChoice::paint(QPainter *p, const QStyleOptionViewItem &opt, const QModelIndex &idx) const
 {
     const auto c = widgetPalette(opt.widget);
-    const bool dark = widgetDark(opt.widget);
-    const bool header = idx.data(IsHeader).toBool() || idx.data(IsIndex).toBool();
+    const bool columnHeader = idx.data(IsHeader).toBool();
+    const bool rowIndex = idx.data(IsIndex).toBool();
+    const bool header = columnHeader || rowIndex;
     const bool selected = opt.state & QStyle::State_Selected;
     p->save();
     p->setClipRect(opt.rect);
-    const QColor bg = header ? (selected ? QColor(dark ? 0x565656 : 0xf0f0f0) : QColor(dark ? 0x161616 : 0xfbfbfb))
-                             : (selected ? QColor(dark ? 0x262626 : 0xf3f3f3) : QColor(dark ? Qt::black : Qt::white));
-    p->fillRect(opt.rect, bg);
-    p->setPen(QColor(dark ? 0x565656 : header ? 0xbcbbba : 0xd4d4d4));
+    const bool modern = widgetModern(opt.widget);
+    p->fillRect(opt.rect, header ? (modern ? c.ribbon : c.panel) : selected ? c.selection : c.panel);
+    p->setPen(header ? (modern ? c.stroke : c.classicBorder) : c.line);
     p->drawLine(opt.rect.bottomLeft(), opt.rect.bottomRight());
     p->drawLine(opt.rect.topRight(), opt.rect.bottomRight());
     if (!header && selected) {
-        p->setPen(QPen(c.tableFocus, 2));
-        p->drawRect(opt.rect.adjusted(1, 1, 0, 0));
+        p->setPen(QPen(c.fieldFocus, 2));
+        const QRectF outline = QRectF(opt.rect).adjusted(2, 2, -2, -2);
+        p->drawRect(outline);
     }
     QFont f = opt.font;
     f.setPixelSize(13);
+    if (columnHeader)
+        f.setWeight(QFont::DemiBold);
     p->setFont(f);
     p->setPen(c.ink);
-    p->drawText(opt.rect.adjusted(3, 0, -3, 0), Qt::AlignCenter | Qt::TextSingleLine,
-                QFontMetrics(f).elidedText(idx.data().toString(), Qt::ElideRight, opt.rect.width() - 6));
+    if (!(columnHeader && rowIndex)) {
+        p->drawText(opt.rect.adjusted(3, 0, -3, 0), Qt::AlignCenter | Qt::TextSingleLine,
+                    QFontMetrics(f).elidedText(idx.data().toString(), Qt::ElideRight, opt.rect.width() - 6));
+    }
     p->restore();
 }
 

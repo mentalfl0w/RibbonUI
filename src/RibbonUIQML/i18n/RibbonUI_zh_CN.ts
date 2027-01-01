@@ -110,6 +110,11 @@
         <source>Next month</source>
         <translation>下个月</translation>
     </message>
+    <message>
+        <location filename="../qml/RibbonDatePicker.qml" line="216"/>
+        <source>Today</source>
+        <translation>今天</translation>
+    </message>
 </context>
 <context>
     <name>RibbonGalleryPreview</name>

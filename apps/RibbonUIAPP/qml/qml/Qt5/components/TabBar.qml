@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.11
 import QtQuick.Controls 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 RibbonTabBar {
     id: tab_bar
@@ -23,6 +23,59 @@ RibbonTabBar {
     property RibbonMessageBarGroup notifications
     property bool showDemoTools: true
     property url heartImage: "qrc:/qt/qml/RibbonUIAPP/resources/imgs/heart.png"
+    property color galleryColor: "#156082"
+    property date galleryDate: new Date()
+
+    property Component pickerExample: Component {
+        Item {
+            property string pickerKind
+            implicitWidth: Math.max(300, picker.implicitWidth + 36)
+            implicitHeight: heading.height + picker.height + 48
+            RibbonText {
+                id: heading
+                x: 18
+                y: 12
+                viewOnly: true
+                font.pixelSize: 16
+                text: pickerKind === "swatch" ? qsTr("Theme Swatches")
+                      : pickerKind === "color" ? qsTr("Color Picker") : qsTr("Date Picker")
+            }
+            Loader {
+                id: picker
+                x: 18
+                y: heading.y + heading.height + 12
+                sourceComponent: pickerKind === "date" ? dateExample
+                                 : pickerKind === "color" ? colorExample : swatchExample
+            }
+        }
+    }
+    property Component swatchExample: Component {
+        RibbonSwatchColorPicker {
+            objectName: "gallerySwatchPicker"
+            currentColor: tab_bar.galleryColor
+            onActivated: function(value) { tab_bar.galleryColor = value }
+        }
+    }
+    property Component colorExample: Component {
+        RibbonColorPicker {
+            objectName: "galleryColorPicker"
+            currentColor: tab_bar.galleryColor
+            onActivated: function(value) { tab_bar.galleryColor = value }
+        }
+    }
+    property Component dateExample: Component {
+        RibbonDatePicker {
+            objectName: "galleryDatePicker"
+            currentDate: tab_bar.galleryDate
+            onActivated: function(value) { tab_bar.galleryDate = value }
+        }
+    }
+
+    function openPicker(kind) {
+        if (viewPopup)
+            viewPopup.showContent(pickerExample, { pickerKind: kind })
+    }
+
     rightToolBar: RowLayout{
         id: tab_bar_tool
         visible: tab_bar.showDemoTools
@@ -35,7 +88,7 @@ RibbonTabBar {
         RibbonButton{
             id: customColors
             text: qsTr("Custom colors")
-            checked: true
+            iconSource: RibbonIcons.Color
             checkable: true
         }
     }
@@ -390,6 +443,35 @@ RibbonTabBar {
                 }
             }
         }
+        RibbonTabGroup {
+            width: 160
+            text: qsTr("Pickers")
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 6
+                RibbonButton {
+                    objectName: "galleryOpenSwatches"
+                    Layout.fillWidth: true
+                    text: qsTr("Theme Swatches")
+                    iconSource: RibbonIcons.ColorFill
+                    onClicked: tab_bar.openPicker("swatch")
+                }
+                RibbonButton {
+                    objectName: "galleryOpenColor"
+                    Layout.fillWidth: true
+                    text: qsTr("Color Picker")
+                    iconSource: RibbonIcons.Color
+                    onClicked: tab_bar.openPicker("color")
+                }
+                RibbonButton {
+                    objectName: "galleryOpenDate"
+                    Layout.fillWidth: true
+                    text: qsTr("Date Picker")
+                    iconSource: RibbonIcons.Calendar
+                    onClicked: tab_bar.openPicker("date")
+                }
+            }
+        }
         RibbonTabGroup{
             width: textedit_layout.width + 22
             text: qsTr("Text Edit")
@@ -553,22 +635,26 @@ RibbonTabBar {
                 spacing: 10
                 ColumnLayout{
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         objectName: "galleryProgressBar"
                         barWidth: 100
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
@@ -576,21 +662,25 @@ RibbonTabBar {
                 }
                 ColumnLayout{
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
@@ -598,11 +688,13 @@ RibbonTabBar {
                 }
                 ColumnLayout{
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         showText: false
                     }
                     RibbonProgressBar{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 100
                         indeterminate: false
                         showText: false
@@ -621,64 +713,76 @@ RibbonTabBar {
                 spacing: 10
                 RowLayout{
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         objectName: "galleryProgressRing"
                         barWidth: 30
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         value: progress_page.progressbarSlider ? progress_page.progressbarSlider.value / 100 : 0
                         centerInTextLabel: true
                     }
                 }
                 RowLayout{
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Top
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Left
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Right
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         textLabelPosition: RibbonProgressBar.LabelPosition.Bottom
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         centerInTextLabel: true
                     }
                 }
                 ColumnLayout{
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: progress_page.animationsActive && !tab_bar.folded
                         showText: false
                     }
                     RibbonProgressRing{
+                        staticPreview: progress_page.designCanvas
                         barWidth: 30
                         indeterminate: false
                         showText: false
@@ -699,9 +803,11 @@ RibbonTabBar {
                 anchors.centerIn: parent
                 height: parent.height
                 RibbonBusyRing{
+                    staticPreview: indicator_page.designCanvas
                     running: indicator_page.animationsActive && !tab_bar.folded
                 }
                 RibbonBusyRing{
+                    staticPreview: indicator_page.designCanvas
                     running: indicator_page.animationsActive && !tab_bar.folded
                     clockwise: false
                 }
@@ -715,10 +821,12 @@ RibbonTabBar {
                 anchors.centerIn: parent
                 height: parent.height
                 RibbonBusyBar{
+                    staticPreview: indicator_page.designCanvas
                     running: indicator_page.animationsActive && !tab_bar.folded
                     barWidth: 100
                 }
                 RibbonBusyBar{
+                    staticPreview: indicator_page.designCanvas
                     running: indicator_page.animationsActive && !tab_bar.folded
                     reversed: true
                     barWidth: 100

@@ -264,21 +264,21 @@ int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
     if (argc != 2) {
-        qCritical("Usage: ribbon_renderchecks <directory-containing-RibbonUIQML>");
+        qCritical("Usage: ribbon_renderchecks <directory-containing-RibbonUI>");
         return 2;
     }
     const QDir root(app.arguments().at(1));
-    QFile qmldir(root.filePath("RibbonUIQML/qmldir"));
+    QFile qmldir(root.filePath("RibbonUI/qmldir"));
     if (!qmldir.open(QIODevice::ReadOnly)) {
         qCritical() << "Cannot open" << qmldir.fileName();
         return 2;
     }
-    QByteArray imports = "import QtQuick 2.15\nimport QtQuick.Window 2.15\nimport RibbonUIQML";
+    QByteArray imports = "import QtQuick 2.15\nimport QtQuick.Window 2.15\nimport RibbonUI";
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     const auto version = QRegularExpression(R"(RibbonRectangle\s+(\d+\.\d+)\s+)")
                              .match(QString::fromUtf8(qmldir.readAll())).captured(1);
     if (version.isEmpty()) {
-        qCritical("Cannot determine the module version from RibbonUIQML/qmldir");
+        qCritical("Cannot determine the module version from RibbonUI/qmldir");
         return 2;
     }
     imports += " " + version.toUtf8();

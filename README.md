@@ -1,103 +1,78 @@
 # RibbonUI
 
-A Microsoft Ribbon–inspired UI library for Qt desktop applications, with Qt Quick controls and native Qt Widgets. It includes a ribbon and window shell, form inputs, progress indicators, tables, notifications, dialogs, and light and dark themes.
+**English** · [简体中文](README%28zh-cn%29.md)
 
-[简体中文](README%28zh-cn%29.md) · [Component guide](#components) · [Integration](#quick-start) · [Design tools](docs/Designer.md) · [Project template](#project-template)
+A Ribbon-style desktop UI library for **Qt 5.15 and Qt 6**, with a collapsible ribbon, document views, and **59 component types** for **Qt Quick (QML)** and **native Qt Widgets**.
 
-![RibbonUI controls in Modern style, Qt Quick on the left and native Qt Widgets on the right](pictures/ribbon-controls.png)
+[RibbonDocs](https://doc.ourdocs.cn/docs/) · [Component catalog](#59-component-types) · [Design previews](#visual-design-previews) · [RibbonTemplate](#start-with-a-template)
 
-## Choose a module
+| Modern · Light | Modern · Dark |
+| --- | --- |
+| ![RibbonUIAPP in Modern light mode](pictures/showcase/modern-light.webp) | ![RibbonUIAPP in Modern dark mode](pictures/showcase/modern-dark.webp) |
 
-| Module | Entry point | Use it for |
-| --- | --- | --- |
-| `RibbonUIQML` | `import RibbonUIQML 1.3`, CMake `RibbonUI::QML` | Qt Quick applications |
-| `RibbonUIWidget` | `<RibbonUIWidget/ribbonwidgets.h>`, CMake `RibbonUI::Widget` | C++ Qt Widgets applications, with no Qt Quick or QML dependency |
-| `RibbonUICore` | CMake `RibbonUI::Core` | Shared palette, metrics, icons, and commands for C++ applications |
+| Classic · Light | Classic · Dark |
+| --- | --- |
+| ![RibbonUIAPP in Classic light mode](pictures/showcase/classic-light.webp) | ![RibbonUIAPP in Classic dark mode](pictures/showcase/classic-dark.webp) |
+
+![Expanding the notification panel in Modern mode](pictures/showcase/blur-live.gif)
+
+## 59 component types
+
+| Category | Highlights |
+| --- | --- |
+| [Window and ribbon](https://doc.ourdocs.cn/docs/menu_page/#window-and-ribbon) | Ribbon window, title bar, collapsible ribbon, and backstage navigation |
+| [Buttons and input](https://doc.ourdocs.cn/docs/menu_page/#buttons-and-input) | [Buttons](https://doc.ourdocs.cn/docs/buttons/), toggles, text fields, sliders, and color and date pickers |
+| [Progress and pagination](https://doc.ourdocs.cn/docs/menu_page/#progress-and-pagination) | Progress bars and rings, busy indicators, and pagination |
+| [Tables and views](https://doc.ourdocs.cn/docs/menu_page/#tables-and-views) | Table view, document view, and message list |
+| [Notifications and overlays](https://doc.ourdocs.cn/docs/menu_page/#notifications-and-overlays) | Message bars, menus, dialogs, guided tours, and splash screens |
+| [Themes and effects](https://doc.ourdocs.cn/docs/menu_page/#themes-and-effects) | Theme center, icons, shadows, and blur |
+
+## Visual design previews
+
+Open the sample forms and explore **Basic, Input, Progress, Indicator, Views, and Others**.
+
+| [Qt Creator · QML Form Editor](https://doc.ourdocs.cn/docs/design-tools/#qt-creator) | [Qt Designer · Widgets Form Preview](https://doc.ourdocs.cn/docs/design-tools/#qt-widgets-designer) |
+| --- | --- |
+| ![Qt Creator Form Editor showing the QML RibbonUI Progress tab](pictures/showcase/qt-creator.webp) | ![Qt Widgets Designer showing the native RibbonUI Progress tab in Form Preview](pictures/showcase/qt-widgets-designer.webp) |
+
+Use **Design → Form Editor** for QML and **Form → Preview** for Widgets. In Qt Creator, run the preview with **Ctrl+R** to try animations, tab switching, and popup interactions. [Build and open the previews](docs/Designer.md)
 
 ## Quick start
 
-Build requirements are CMake 3.21+, a C++17 compiler, and a Qt SDK. Use Qt 6.12.1 LTS for new builds. Linux CI also covers Qt 5.15.2. See the [Qt compatibility guide](docs/Qt-compatibility.md#验证) for SDK modules and platform details. Use a separate build directory for each Qt SDK.
-
-```sh
-git clone --recursive https://github.com/mentalfl0w/RibbonUI.git
-cd RibbonUI
-```
+Clone with submodules using `git clone --recursive https://github.com/mentalfl0w/RibbonUI.git`. Use Qt 5.15 or Qt 6 with CMake 3.21+ and C++17. From the checkout, build `RibbonUIAPP` for the Qt Quick gallery or `RibbonUIAPPWidgets` for the native gallery. [Build and integration guide](https://doc.ourdocs.cn/docs/getting-started/)
 
 ### Qt Quick
 
-```sh
-cmake -S . -B build/quick -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release
-cmake --build build/quick --config Release --target RibbonUIAPP
-```
-
-Run `RibbonUI-APP` from `build/quick/app/release`. Qt Creator can build and run the same target.
-
-Use this in a QML scene:
+Link your CMake target to `RibbonUI::QML`. In Qt 6, use `import RibbonUI`. On Qt 5.15, use the versioned form `import RibbonUI 1.3`. Existing `import RibbonUI 1.0` lines still work.
 
 ```qml
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI
 
-Item {
-    width: 320
-    height: 160
-
-    RibbonButton {
-        anchors.centerIn: parent
-        text: qsTr("Save")
-        iconSource: RibbonIcons.Save
-    }
+RibbonButton {
+    text: qsTr("Save")
+    iconSource: RibbonIcons.Save
 }
 ```
 
-To add the library to an existing CMake project:
-
-```cmake
-set(RIBBONUI_BUILD_EXAMPLES OFF)
-add_subdirectory(path/to/RibbonUI)
-target_link_libraries(myapp PRIVATE RibbonUI::QML)
-```
-
-For a dynamic module, the import path must contain the `RibbonUIQML` directory. The default is `<build>/qml`. For `RibbonWindow` startup and QWindowKit registration, see the [application entry point](apps/RibbonUIAPP/qml/source/example.cpp).
-
 ### Native Qt Widgets
 
-```sh
-cmake -S . -B build/widgets -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release \
-  -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_BUILD_WIDGET_APP=ON
-cmake --build build/widgets --config Release --target RibbonUIAPPWidgets
+Link your CMake target to `RibbonUI::Widget`. The native frontend works in a C++ Widgets project without a Qt Quick dependency.
+
+```cpp
+#include <RibbonUIWidget/ribbonwidgets.h>
+
+auto *save = new RibbonUIWidget::RibbonButton(parent);
+save->setText(QObject::tr("Save"));
 ```
 
-Run `RibbonUI-APP-Widgets` from `build/widgets/app/release`. In an existing CMake project:
+[RibbonUIWidget integration](docs/NativeWidgets.md) · [Standalone Widgets example](examples/NativeWidgets)
 
-```cmake
-set(RIBBONUI_BUILD_QUICK OFF)
-set(RIBBONUI_BUILD_WIDGETS ON)
-add_subdirectory(path/to/RibbonUI)
-target_link_libraries(myapp PRIVATE RibbonUI::Widget)
-```
+Both frontends share `RibbonUICore` for palettes, metrics, icons and C++ command types. Its CMake target is `RibbonUI::Core`.
 
-Include `<RibbonUIWidget/ribbonwidgets.h>` and use the `RibbonUIWidget` namespace. The [native integration guide](docs/NativeWidgets.md) shows a complete ribbon window and component mapping. The [NativeWidgets example](examples/NativeWidgets) is a standalone CMake consumer.
+## Start with a template
 
-## Components
-
-| Area | Examples |
-| --- | --- |
-| Window and ribbon | `RibbonWindow`, `RibbonTabBar`, `RibbonTabPage`, `RibbonTabGroup`, `RibbonBottomBar` |
-| Controls and input | `RibbonButton`, `RibbonPushButton`, `RibbonSlider`, `RibbonLineEdit`, `RibbonComboBox`, `RibbonSpinBox` and color/date pickers |
-| Progress and data | `RibbonProgressBar`, `RibbonProgressRing`, `RibbonPageIndicator`, `RibbonTableView` |
-| Feedback and overlays | `RibbonMenu`, `RibbonPopupDialog`, `RibbonMessageBar`, `RibbonMessageListView` |
-| Styling | [Theme, accent color, and window border](docs/Theme-center.md) |
-
-## Documentation and design tools
-
-- For the **1.3.0 development tree**, start with the [Qt compatibility and migration guide](docs/Qt-compatibility.md) and [native Widgets guide](docs/NativeWidgets.md).
-- [RibbonDocs](https://github.com/mentalfl0w/RibbonDocs) is the source for the [online documentation](https://doc.ourdocs.cn/docs/). The 1.3 documentation covers integration, component mapping, design previews, themes and migration in English and Simplified Chinese.
-- Both interactive previews cover Basic, Input, Progress, Indicator, Views, and Others. Run the Qt Quick preview project from Qt Creator, or open the Widgets form through Qt Designer’s **Form → Preview**. [Build and open the previews](docs/Designer.md)
-
-## Project template
-
-[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) provides Qt Quick and native Qt Widgets application starters for 1.3. Use `RIBBON_TEMPLATE_BACKEND=QML` or `Widgets` when configuring the updated template. During development, `RIBBONUI_CHECKOUT` selects a local RibbonUI 1.3 checkout. [Template migration checklist](docs/Qt-compatibility.md#ribbontemplate-迁移)
+[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) provides a ready-to-build desktop application in either frontend. Set `RIBBON_TEMPLATE_BACKEND=QML` for Qt Quick or `RIBBON_TEMPLATE_BACKEND=Widgets` for native Widgets. [Template guide](https://doc.ourdocs.cn/docs/template/)
 
 ## License and credits
 

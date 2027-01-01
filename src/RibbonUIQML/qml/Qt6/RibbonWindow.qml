@@ -1,5 +1,5 @@
 import QtQuick
-import RibbonUIQML 1.3
+import RibbonUI
 import QtQuick.Window
 import QWindowKit
 

@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import Qt.labs.qmlmodels 1.0
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 TableView {
     id: control

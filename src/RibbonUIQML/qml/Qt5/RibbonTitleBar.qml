@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
 import QtQuick.Window 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     id: control
@@ -15,7 +15,8 @@ Item {
                 + (Qt.platform.os === "osx" ? 65 : 0) + 20
     }
     Component.onCompleted: measureWidth()
-    property string title: Window.window.title
+    property string title: Window.window ? Window.window.title : ""
+    readonly property bool maximized: !!Window.window && Window.window.visibility === Window.Maximized
     property bool showStyleSwitch: true
     property bool showDarkmodeBtn: true
     property bool showPinBtn: true
@@ -178,12 +179,12 @@ Item {
             RibbonButton{
                 id: maximizeBtn
                 showBg:false
-                iconSource: Window.window.visibility === Window.Maximized ? RibbonIcons.ArrowMinimize : RibbonIcons.ArrowMaximize
+                iconSource: control.maximized ? RibbonIcons.ArrowMinimize : RibbonIcons.ArrowMaximize
                 textColor: control.titleTextColor
                 hoverColor: "#61C554"
                 pressedColor: "#48953F"
                 textColorReverse: false
-                tipText: Window.window.visibility === Window.Maximized ? qsTr("Restore") : qsTr("Maximize")
+                tipText: control.maximized ? qsTr("Restore") : qsTr("Maximize")
                 onClicked: {
                     if (Window.window.visibility === Window.Maximized)
                         Window.window.visibility = Window.Windowed

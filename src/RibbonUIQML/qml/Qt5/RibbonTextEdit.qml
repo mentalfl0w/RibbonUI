@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item{
     id: control

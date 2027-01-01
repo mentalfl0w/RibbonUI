@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonTabBar {
     id: tab_bar
@@ -23,6 +23,59 @@ RibbonTabBar {
     property RibbonMessageBarGroup notifications
     property bool showDemoTools: true
     property url heartImage: "qrc:/qt/qml/RibbonUIAPP/resources/imgs/heart.png"
+    property color galleryColor: "#156082"
+    property date galleryDate: new Date()
+
+    property Component pickerExample: Component {
+        Item {
+            property string pickerKind
+            implicitWidth: Math.max(300, picker.implicitWidth + 36)
+            implicitHeight: heading.height + picker.height + 48
+            RibbonText {
+                id: heading
+                x: 18
+                y: 12
+                viewOnly: true
+                font.pixelSize: 16
+                text: pickerKind === "swatch" ? qsTr("Theme Swatches")
+                      : pickerKind === "color" ? qsTr("Color Picker") : qsTr("Date Picker")
+            }
+            Loader {
+                id: picker
+                x: 18
+                y: heading.y + heading.height + 12
+                sourceComponent: pickerKind === "date" ? dateExample
+                                 : pickerKind === "color" ? colorExample : swatchExample
+            }
+        }
+    }
+    property Component swatchExample: Component {
+        RibbonSwatchColorPicker {
+            objectName: "gallerySwatchPicker"
+            currentColor: tab_bar.galleryColor
+            onActivated: function(value) { tab_bar.galleryColor = value }
+        }
+    }
+    property Component colorExample: Component {
+        RibbonColorPicker {
+            objectName: "galleryColorPicker"
+            currentColor: tab_bar.galleryColor
+            onActivated: function(value) { tab_bar.galleryColor = value }
+        }
+    }
+    property Component dateExample: Component {
+        RibbonDatePicker {
+            objectName: "galleryDatePicker"
+            currentDate: tab_bar.galleryDate
+            onActivated: function(value) { tab_bar.galleryDate = value }
+        }
+    }
+
+    function openPicker(kind) {
+        if (viewPopup)
+            viewPopup.showContent(pickerExample, { pickerKind: kind })
+    }
+
     rightToolBar: RowLayout{
         id: tab_bar_tool
         visible: tab_bar.showDemoTools
@@ -35,7 +88,7 @@ RibbonTabBar {
         RibbonButton{
             id: customColors
             text: qsTr("Custom colors")
-            checked: true
+            iconSource: RibbonIcons.Color
             checkable: true
         }
     }
@@ -387,6 +440,35 @@ RibbonTabBar {
                         iconSource:RibbonIcons.Keyboard
                         showClearBtn:false
                     }
+                }
+            }
+        }
+        RibbonTabGroup {
+            width: 160
+            text: qsTr("Pickers")
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 6
+                RibbonButton {
+                    objectName: "galleryOpenSwatches"
+                    Layout.fillWidth: true
+                    text: qsTr("Theme Swatches")
+                    iconSource: RibbonIcons.ColorFill
+                    onClicked: tab_bar.openPicker("swatch")
+                }
+                RibbonButton {
+                    objectName: "galleryOpenColor"
+                    Layout.fillWidth: true
+                    text: qsTr("Color Picker")
+                    iconSource: RibbonIcons.Color
+                    onClicked: tab_bar.openPicker("color")
+                }
+                RibbonButton {
+                    objectName: "galleryOpenDate"
+                    Layout.fillWidth: true
+                    text: qsTr("Date Picker")
+                    iconSource: RibbonIcons.Calendar
+                    onClicked: tab_bar.openPicker("date")
                 }
             }
         }

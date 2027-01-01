@@ -15,7 +15,7 @@
 ```sh
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$QT_ROOT" \
   -DRIBBONUI_BUILD_EXAMPLES=OFF -DRIBBONUI_BUILD_STATIC_LIB=OFF \
-  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUIQML"
+  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUI"
 cmake --build build --config Release
 
 cmake -S examples/WidgetHost -B build/host -DCMAKE_PREFIX_PATH="$QT_ROOT" \
@@ -25,7 +25,7 @@ build/host/ribbon_widgethost
 ```
 
 已有动态插件时可跳过第一组命令。`--import-root` 可以在启动时覆盖插件父目录，
-该目录下应有 `RibbonUIQML/qmldir`。多配置生成器的可执行文件通常在 `Release` 子目录中。
+该目录下应有 `RibbonUI/qmldir`。多配置生成器的可执行文件通常在 `Release` 子目录中。
 
 ```sh
 build/host/ribbon_widgethost --dark --import-root "$PWD/build/qml"

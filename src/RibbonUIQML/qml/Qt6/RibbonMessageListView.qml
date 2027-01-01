@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonView{
     id: view

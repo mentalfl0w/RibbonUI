@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtGraphicalEffects 1.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 BusyIndicator {
     id: control
@@ -20,6 +20,7 @@ BusyIndicator {
     property int indicatorNumber: 5
     property int animationDuration: 2000
     property bool reversed: false
+    property bool staticPreview: false
 
     QtObject{
         id: private_property
@@ -30,7 +31,7 @@ BusyIndicator {
         implicitWidth: barWidth
         implicitHeight: barHeight
         clip: true
-        layer.enabled: true
+        layer.enabled: !control.staticPreview
         layer.effect: OpacityMask {
             maskSource: Rectangle{
                 implicitWidth: item.width
@@ -46,13 +47,14 @@ BusyIndicator {
                 width: indicatorWidth
                 height: indicatorHeight
                 color: control.color
-                x: -(index + 1) * indicatorWidth
-                y: (barHeight.height / 2 - height / 2)
+                x: control.staticPreview ? (item.width - width) * (index + 1) / (indicatorNumber + 1)
+                                         : -(index + 1) * indicatorWidth
+                y: (item.height - height) / 2
                 radius: Math.min(width,height)/2
                 opacity: 0.5
                 SequentialAnimation {
                     loops: Animation.Infinite
-                    running: control.running && control.visible
+                    running: control.running && control.visible && !control.staticPreview
 
                     PropertyAnimation {
                         target: repeater.itemAt(index)

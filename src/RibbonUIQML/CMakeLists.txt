@@ -24,7 +24,7 @@ find_package(Qt${QT_VERSION_MAJOR} COMPONENTS Core Quick Qml LinguistTools REQUI
 if (RIBBONUI_BUILD_STATIC_LIB)
     set(LIB_TYPE "STATIC")
     set(PLUGIN_TARGET_NAME "")
-    set(RIBBONUI_QML_PLUGIN_DIRECTORY ${CMAKE_BINARY_DIR}/qml/RibbonUIQML)
+    set(RIBBONUI_QML_PLUGIN_DIRECTORY ${CMAKE_BINARY_DIR}/qml/RibbonUI)
 else()
     set(LIB_TYPE "SHARED")
     set(PLUGIN_TARGET_NAME ${PROJECT_NAME})
@@ -103,12 +103,19 @@ endif()
 foreach(qmlfile ${qml_files})
     get_filename_component(fixedfile "${qmlfile}" NAME)
     set_source_files_properties(${qmlfile} PROPERTIES QT_RESOURCE_ALIAS ${fixedfile})
+    if(QT_VERSION_MAJOR EQUAL 5)
+        # Match Qt 6's 1.0 QML exports so versioned imports from 1.1.1 still resolve.
+        set_source_files_properties(${qmlfile} PROPERTIES QT_QML_SOURCE_VERSIONS "1.0;${RIBBONUI_QML_VERSION}")
+    endif()
 endforeach(qmlfile)
 
 # Include Qt5 QML plugin for Qt versions less than 6.0
 if(QT_VERSION VERSION_LESS 6.0)
     include(Qt5QMLPlugin)
     set(design_support NO_PUBLIC_SOURCES)
+    if(RIBBONUI_BUILD_QML_DESIGN_PREVIEW)
+        list(APPEND design_support DESIGNER_SUPPORTED)
+    endif()
     set(__qml_plugin_depend_module "QWindowKit")
     set(__qml_plugin_depend_module_version 1.0)
 endif()
@@ -117,6 +124,9 @@ endif()
 qt_add_library(${PROJECT_NAME} ${LIB_TYPE})
 add_library(RibbonUI::QML ALIAS ${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES AUTORCC ON)
+if(QT_VERSION_MAJOR EQUAL 5 AND RIBBONUI_BUILD_QML_DESIGN_PREVIEW)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE RIBBONUI_QT5_DESIGN_PREVIEW)
+endif()
 
 # Add i18n files
 set_source_files_properties(${ts_files} PROPERTIES OUTPUT_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/i18n)
@@ -167,7 +177,7 @@ set_source_files_properties("${mark}" PROPERTIES QT_RESOURCE_ALIAS resources/img
 qt_add_qml_module(${PROJECT_NAME}
     PLUGIN_TARGET ${PLUGIN_TARGET_NAME}
     OUTPUT_DIRECTORY ${RIBBONUI_QML_PLUGIN_DIRECTORY}
-    URI ${PROJECT_NAME}
+    URI RibbonUI
     VERSION ${RIBBONUI_QML_VERSION}
     ${design_support}
     QML_FILES ${qml_files}
@@ -223,6 +233,6 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 # Install QML plugin directory
-install(DIRECTORY "${RIBBONUI_QML_PLUGIN_DIRECTORY}/" DESTINATION imports/RibbonUIQML)
+install(DIRECTORY "${RIBBONUI_QML_PLUGIN_DIRECTORY}/" DESTINATION imports/RibbonUI)
 
 add_subdirectory(designer)

@@ -1,5 +1,5 @@
 import QtQuick
-import RibbonUIQML 1.3
+import RibbonUI
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Window
@@ -8,7 +8,7 @@ Rectangle {
     id: control
 
     property var dealWithLog: showLog
-    property string picSource: "qrc:/qt/qml/RibbonUIQML/resources/imgs/icon.png"
+    property string picSource: "qrc:/qt/qml/RibbonUI/resources/imgs/icon.png"
     property var labelText: QT_TR_NOOP("Dylan Liu's Lab")
     property var titleText: QT_TR_NOOP("RibbonUI")
     property var subTitleText: QT_TR_NOOP("A lightweight UI framework.")

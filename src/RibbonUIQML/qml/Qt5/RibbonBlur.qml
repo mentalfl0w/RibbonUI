@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtGraphicalEffects 1.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 RibbonRectangle {
     id: control

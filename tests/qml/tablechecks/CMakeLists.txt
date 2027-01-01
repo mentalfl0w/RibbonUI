@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(RibbonTableChecks LANGUAGES NONE)
 
-set(RIBBONUI_IMPORT_ROOT "" CACHE PATH "Directory containing RibbonUIQML/qmldir")
-if(NOT EXISTS "${RIBBONUI_IMPORT_ROOT}/RibbonUIQML/qmldir")
+set(RIBBONUI_IMPORT_ROOT "" CACHE PATH "Directory containing RibbonUI/qmldir")
+if(NOT EXISTS "${RIBBONUI_IMPORT_ROOT}/RibbonUI/qmldir")
     message(FATAL_ERROR "Set RIBBONUI_IMPORT_ROOT to the QML import root of a shared RibbonUI build")
 endif()
 find_program(QMLTESTRUNNER NAMES qmltestrunner HINTS ${CMAKE_PREFIX_PATH} PATH_SUFFIXES bin REQUIRED)

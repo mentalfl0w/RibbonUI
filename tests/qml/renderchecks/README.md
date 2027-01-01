@@ -1,6 +1,6 @@
 # RibbonUI render checks
 
-This standalone executable loads an existing shared RibbonUI QML plugin. Build it with the same Qt SDK as the plugin. The import root is the directory **containing** `RibbonUIQML/qmldir`. Use a separate build directory for each Qt version.
+This standalone executable loads an existing shared RibbonUI QML plugin. Build it with the same Qt SDK as the plugin. The import root is the directory **containing** `RibbonUI/qmldir`. Use a separate build directory for each Qt version.
 
 ```sh
 cmake -S tests/qml/renderchecks -B build/renderchecks \

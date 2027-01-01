@@ -3,7 +3,7 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
 import QtQuick.Window 2.15
 import QtGraphicalEffects 1.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item {
     id: root

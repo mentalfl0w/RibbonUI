@@ -1,6 +1,6 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
-import RibbonUIQML 1.3
+import RibbonUI
 
 DropShadow {
     property real shadowOpacity: 0.2

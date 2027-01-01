@@ -1,6 +1,6 @@
 # RibbonTableView checks
 
-Use the Qt SDK that built the shared RibbonUI plugin. The SDK needs Qt Quick Test, QtTest, the QML modules used by RibbonUI and `qmltestrunner`. Set `QT_ROOT` to the SDK prefix and `IMPORT_ROOT` to the directory containing `RibbonUIQML/qmldir`.
+Use the Qt SDK that built the shared RibbonUI plugin. The SDK needs Qt Quick Test, QtTest, the QML modules used by RibbonUI and `qmltestrunner`. Set `QT_ROOT` to the SDK prefix and `IMPORT_ROOT` to the directory containing `RibbonUI/qmldir`.
 
 ```sh
 "$QT_ROOT/bin/qmltestrunner" -import "$IMPORT_ROOT" -input tests/qml/tablechecks/tst_RibbonTableView.qml

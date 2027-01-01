@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
-import RibbonUIQML 1.3
+import RibbonUI
 
 Item {
     id: control

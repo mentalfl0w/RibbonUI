@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtGraphicalEffects 1.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item{
     id: control
@@ -23,6 +23,7 @@ Item{
     property bool showText: true
     property int textLabelMargin: textLabelPosition === RibbonProgressBar.LabelPosition.Top || textLabelPosition === RibbonProgressBar.LabelPosition.Bottom ? 0 : 5
     property int animationDuration: 800
+    property bool staticPreview: false
     property int indeterminateWidth: barWidth * 0.25
     property int textLabelPosition: bar.mirrored ? RibbonProgressBar.LabelPosition.Left : RibbonProgressBar.LabelPosition.Right
     property string text: qsTr("Loading")
@@ -59,7 +60,7 @@ Item{
             implicitWidth: barWidth
             height: implicitHeight
             clip: true
-            layer.enabled: true
+            layer.enabled: !control.staticPreview
             layer.effect: OpacityMask {
                 maskSource: Rectangle{
                     implicitWidth: item.width
@@ -68,7 +69,7 @@ Item{
                 }
             }
             Rectangle{
-                x:0
+                x: control.staticPreview && indeterminate ? (barWidth - indeterminateWidth) / 2 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 implicitHeight: barHeight
                 implicitWidth: {
@@ -82,7 +83,7 @@ Item{
                 radius: height / 2
                 color: indicatorColor
                 PropertyAnimation on x {
-                    running: indeterminate && visible
+                    running: indeterminate && visible && !control.staticPreview
                     from: -indeterminateWidth
                     to:barWidth+indeterminateWidth
                     loops: Animation.Infinite

@@ -58,13 +58,13 @@ jobs:
             cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
               -DQT_DIR="$QT_ROOT_DIR/lib/cmake/Qt${QT_VERSION%%.*}" "$@"
           }
-          configure -S . -B build -DRIBBONUI_QML_PLUGIN_DIRECTORY="$IMPORT_ROOT/RibbonUIQML" \
+          configure -S . -B build -DRIBBONUI_QML_PLUGIN_DIRECTORY="$IMPORT_ROOT/RibbonUI" \
             -DRIBBONUI_BUILD_STATIC_LIB=OFF -DRIBBONUI_BUILD_EXAMPLES=ON \
             -DRIBBONUI_BUILD_QML_DESIGN_PREVIEW=ON
           cmake --build build
           ctest --test-dir build -R ribbon_qml_design_preview --no-tests=error --output-on-failure
           test -x build/app/release/RibbonUI-APP
-          test -f "$IMPORT_ROOT/RibbonUIQML/qmldir"
+          test -f "$IMPORT_ROOT/RibbonUI/qmldir"
           configure -S . -B build/corechecks -DRIBBONUI_BUILD_QUICK=OFF -DBUILD_TESTING=ON
           cmake --build build/corechecks
           ctest --test-dir build/corechecks --no-tests=error --output-on-failure
@@ -85,7 +85,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           QT_SCALE_FACTOR: '1'
         run: |
-          export LD_LIBRARY_PATH="$IMPORT_ROOT/RibbonUIQML:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH="$IMPORT_ROOT/RibbonUI:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
           export QT_PLUGIN_PATH="$QT_ROOT_DIR/plugins"
           export QML_IMPORT_PATH="$IMPORT_ROOT:$QT_ROOT_DIR/qml"
           export QML2_IMPORT_PATH="$QML_IMPORT_PATH"

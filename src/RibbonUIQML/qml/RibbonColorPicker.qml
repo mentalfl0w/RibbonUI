@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Rectangle {
     id: root
@@ -13,9 +13,9 @@ Rectangle {
 
     implicitWidth: 266
     implicitHeight: panel.implicitHeight + 22
-    radius: 8
+    radius: RibbonTheme.modernStyle ? RibbonTheme.metrics.panelRadius : RibbonTheme.metrics.menuRadius
     color: ribbonColors.panel
-    border.color: ribbonColors.stroke
+    border.color: RibbonTheme.modernStyle ? ribbonColors.stroke : ribbonColors.classicBorder
 
     function choose(value) {
         currentColor = value
@@ -69,6 +69,8 @@ Rectangle {
             height: 30
             hoverEnabled: true
             text: qsTr("More Colors…")
+            checkable: true
+            checked: root.expanded
             onClicked: root.expanded = !root.expanded
             background: Rectangle {
                 radius: 4
@@ -76,9 +78,10 @@ Rectangle {
                 border.width: more.visualFocus ? 1 : 0
                 border.color: root.ribbonColors.accent
             }
-            contentItem: Row {
-                spacing: 8
+            contentItem: Item {
                 Rectangle {
+                    id: colorPreview
+                    anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     width: 20
                     height: 18
@@ -87,10 +90,25 @@ Rectangle {
                     color: root.currentColor
                 }
                 Text {
+                    anchors.left: colorPreview.right
+                    anchors.leftMargin: 8
+                    anchors.right: disclosure.left
+                    anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
                     text: more.text
                     font.pixelSize: 13
                     color: root.ribbonColors.ink
+                }
+                RibbonIcon {
+                    id: disclosure
+                    width: 12
+                    height: 12
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconSource: root.expanded ? RibbonIcons.ChevronUp : RibbonIcons.ChevronDown
+                    iconSize: 12
+                    color: root.ribbonColors.muted
                 }
             }
         }

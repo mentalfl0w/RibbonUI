@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 BusyIndicator {
     id: control
@@ -19,6 +19,7 @@ BusyIndicator {
     property int animationDuration: RibbonTheme.modernStyle ? 4000 : 1000
     property bool clockwise: true
     property bool reverseColor: false
+    property bool staticPreview: false
 
     // Restart the animations without overwriting a caller's binding to running.
     property bool restarting: false
@@ -40,7 +41,8 @@ BusyIndicator {
         property real dynamic_index: 0
 
         PropertyAnimation on dynamic_index {
-            running: control.running && control.visible && !control.restarting && !RibbonTheme.modernStyle
+            running: control.running && control.visible && !control.restarting
+                     && !RibbonTheme.modernStyle && !control.staticPreview
             from: clockwise ? lineNumber : 0
             to: clockwise ? 0 : lineNumber
             loops: Animation.Infinite
@@ -65,10 +67,11 @@ BusyIndicator {
                 y: (parent.height / 2 - height / 2) + (radiusLength - ringWidth) * Math.cos(rotation/180 * Math.PI)
                 transformOrigin: Item.Top
                 radius: Math.min(width,height)/2
-                opacity: RibbonTheme.modernStyle ? 0 : 0.5
+                opacity: RibbonTheme.modernStyle && !control.staticPreview ? 0 : 0.5
                 SequentialAnimation {
                     loops: Animation.Infinite
-                    running: control.running && control.visible && !control.restarting && RibbonTheme.modernStyle
+                    running: control.running && control.visible && !control.restarting
+                             && RibbonTheme.modernStyle && !control.staticPreview
 
                     PropertyAnimation {
                         target: repeater.itemAt(index)

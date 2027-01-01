@@ -18,10 +18,10 @@
 #ifdef RIBBONUI_BUILD_STATIC_LIB
 #include <QtQml/qqmlextensionplugin.h>
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-Q_IMPORT_PLUGIN(RibbonUIQMLPlugin)
-extern void qml_static_register_types_RibbonUIQML();
+Q_IMPORT_PLUGIN(RibbonUIPlugin)
+extern void qml_static_register_types_RibbonUI();
 #else
-Q_IMPORT_QML_PLUGIN(RibbonUIQMLPlugin)
+Q_IMPORT_QML_PLUGIN(RibbonUIPlugin)
 #endif
 #endif
 #endif
@@ -29,7 +29,7 @@ Q_IMPORT_QML_PLUGIN(RibbonUIQMLPlugin)
 namespace {
 const char scene[] = R"QML(
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 RibbonButton {
     text: hostAction.text
     enabled: hostAction.enabled
@@ -76,12 +76,12 @@ int main(int argc, char **argv)
 #ifdef CHECK_LINKED_RIBBONUI
     RibbonUIQML::registerWindowTypes();
 #if defined(RIBBONUI_BUILD_STATIC_LIB) && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    qml_static_register_types_RibbonUIQML();
+    qml_static_register_types_RibbonUI();
 #endif
 #endif
     const QString root = app.arguments().value(1);
 #ifndef RIBBONUI_BUILD_STATIC_LIB
-    CHECK(!root.isEmpty() && QFileInfo::exists(QDir(root).filePath("RibbonUIQML/qmldir")));
+    CHECK(!root.isEmpty() && QFileInfo::exists(QDir(root).filePath("RibbonUI/qmldir")));
 #endif
     QTemporaryFile fixture(QDir::tempPath() + "/ribbon-XXXXXX.qml");
     CHECK(fixture.open());

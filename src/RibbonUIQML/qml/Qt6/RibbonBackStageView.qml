@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
-import RibbonUIQML 1.3
+import RibbonUI
 
 Popup {
     id: control

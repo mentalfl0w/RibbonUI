@@ -31,9 +31,9 @@ $crt = Join-Path $env:VCToolsRedistDir 'x64/Microsoft.VC143.CRT'
 Copy-Item (Join-Path $crt '*.dll') $stage
 
 if ($Backend -eq 'qml') {
-    $module = Join-Path $stage 'qml/RibbonUIQML'
+    $module = Join-Path $stage 'qml/RibbonUI'
     New-Item -ItemType Directory -Path $module -Force | Out-Null
-    Copy-Item (Join-Path $build 'qml/RibbonUIQML/qmldir') $module
+    Copy-Item (Join-Path $build 'qml/RibbonUI/qmldir') $module
     Copy-Item (Join-Path $build 'app/release/RibbonUIQML.dll') $module
 }
 Set-Content (Join-Path $stage 'qt.conf') -Encoding ascii -Value @('[Paths]', 'Plugins=plugins', 'QmlImports=qml')

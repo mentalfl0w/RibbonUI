@@ -1,5 +1,5 @@
 import QtQuick
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonProgressBar {
     id: control

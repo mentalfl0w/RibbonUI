@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Grid {
     id: root
@@ -25,7 +25,10 @@ Grid {
         model: root.colors
         delegate: AbstractButton {
             id: tile
+            readonly property bool shadeBand: RibbonTheme.modernStyle && root.colors.length === 60 && index >= 10
             readonly property color shade: modelData
+            readonly property bool selectedShade: Qt.colorEqual(root.currentColor, shade)
+            readonly property bool showOutline: selectedShade || visualFocus || hovered
             width: 24
             height: 22
             hoverEnabled: true
@@ -35,14 +38,17 @@ Grid {
                 root.activated(shade)
             }
             background: Rectangle {
-                radius: 2
+                radius: RibbonTheme.modernStyle ? RibbonTheme.metrics.fieldRadius : 2
                 color: tile.down ? root.ribbonColors.pressed : tile.hovered ? root.ribbonColors.hover : "transparent"
-                border.width: Qt.colorEqual(root.currentColor, tile.shade) ? 2 : tile.visualFocus || tile.hovered ? 1 : 0
+                border.width: tile.selectedShade ? 2 : tile.showOutline ? 1 : 0
                 border.color: root.ribbonColors.accent
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: 2
-                    radius: 1
+                    anchors.leftMargin: 2
+                    anchors.rightMargin: 2
+                    anchors.topMargin: tile.shadeBand && !tile.showOutline ? 0 : 2
+                    anchors.bottomMargin: anchors.topMargin
+                    radius: RibbonTheme.modernStyle && !tile.shadeBand ? 2 : 0
                     color: tile.shade
                     border.color: root.ribbonColors.stroke
                 }

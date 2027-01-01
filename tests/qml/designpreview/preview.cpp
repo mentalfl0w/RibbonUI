@@ -1,10 +1,13 @@
 #include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QTest>
+#include <memory>
 
 namespace {
 QQuickItem *findVisualItem(QQuickItem *item, const QString &name)
@@ -62,6 +65,28 @@ int verifyGallery(QQmlApplicationEngine &engine, const QDir &scenes)
     if (!input || !input->setProperty("text", QStringLiteral("RibbonUI"))
         || input->property("text").toString() != QStringLiteral("RibbonUI"))
         return 13;
+
+    auto *pickerPopup = window->findChild<QObject *>(QStringLiteral("galleryViewPopup"));
+    const auto openPicker = [&](const char *command, const char *picker) {
+        return pickerPopup && click(item(command))
+            && QTest::qWaitFor([&] { return item(picker) != nullptr; }, 1500);
+    };
+    const auto closePicker = [&] {
+        QMetaObject::invokeMethod(pickerPopup, "close");
+        return QTest::qWaitFor([&] { return !pickerPopup->property("visible").toBool(); }, 1500);
+    };
+    if (!openPicker("galleryOpenSwatches", "gallerySwatchPicker") || !closePicker())
+        return 28;
+    if (!openPicker("galleryOpenColor", "galleryColorPicker")
+        || !click(item("moreColors"))
+        || !item("galleryColorPicker")->property("expanded").toBool() || !closePicker())
+        return 29;
+    if (!openPicker("galleryOpenDate", "galleryDatePicker") || !click(item("calendarButton")))
+        return 30;
+    auto *calendar = item("galleryDatePicker")->findChild<QObject *>(QStringLiteral("calendarPopup"));
+    if (!calendar || !calendar->property("visible").toBool() || !QMetaObject::invokeMethod(calendar, "close")
+        || !closePicker())
+        return 31;
 
     auto *slider = page(2, "galleryProgressSlider");
     if (!slider || !QTest::qWaitFor([&] {
@@ -129,6 +154,25 @@ int main(int argc, char **argv)
         return 1;
     QQuickView view;
     view.engine()->addImportPath(QString::fromLocal8Bit(argv[1]));
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    const char *importVersions[] = {" 1.0", " 1.1", " 1.3"};
+#else
+    const char *importVersions[] = {"", " 1.0", " 1.1", " 1.3"};
+#endif
+    for (const auto *version : importVersions) {
+        QQmlComponent component(view.engine());
+        component.setData(QByteArray("import QtQuick 2.15\nimport RibbonUI") + version
+                              + "\nRibbonButton { text: RibbonUI.version; iconSource: RibbonIcons.Save }",
+                          QUrl());
+        std::unique_ptr<QObject> instance(component.create());
+        if (!instance || instance->property("text").toString().isEmpty()) {
+            qCritical().noquote() << "Failed to load import RibbonUI" + QByteArray(version)
+                                  << component.errorString();
+            return 26;
+        }
+    }
+    if (!QFile::exists(QStringLiteral(":/qt/qml/RibbonUI/resources/imgs/icon.png")))
+        return 27;
     const QDir scenes(QString::fromLocal8Bit(argv[2]));
     view.setSource(QUrl::fromLocalFile(scenes.filePath(QStringLiteral("RibbonButtonPreview.ui.qml"))));
     if (view.status() != QQuickView::Ready)
@@ -170,6 +214,35 @@ int main(int argc, char **argv)
     QTest::qWait(300);
     if (!notice->isVisible() || !fitsBelowRibbon(tabBar, notice))
         return 8;
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    view.setSource(QUrl::fromLocalFile(scenes.filePath(QStringLiteral("RibbonWindowPreview.ui.qml"))));
+    if (view.status() != QQuickView::Ready)
+        return 23;
+    auto *previewWindow = qobject_cast<QQuickWindow *>(
+        view.rootObject()->property("previewWindow").value<QObject *>());
+    if (!previewWindow || previewWindow->isVisible()
+        || !hasVisibleText(view.rootObject(), QStringLiteral("Inside RibbonWindow")))
+        return 24;
+
+    const struct {
+        const char *page;
+        const char *label;
+    } canvasPages[] = {
+        {"Basic", "Slider"}, {"Input", "Line Edit"}, {"Progress", "ProgressBar"},
+        {"Indicator", "PageIndicator"}, {"Views", "Open Table View"}, {"Others", "Generate One Message"}
+    };
+    for (const auto &page : canvasPages) {
+        const auto file = QStringLiteral("Ribbon%1Preview.ui.qml").arg(QString::fromLatin1(page.page));
+        view.setSource(QUrl::fromLocalFile(scenes.filePath(file)));
+        if (view.status() != QQuickView::Ready || !QTest::qWaitFor([&] {
+            return hasVisibleText(view.rootObject(), QString::fromLatin1(page.label));
+        }, 1500)) {
+            qCritical("The Qt 5 design form for %s did not show %s", page.page, page.label);
+            return 25;
+        }
+    }
+#endif
     view.close();
 
     QQmlApplicationEngine engine;

@@ -127,7 +127,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QCommandLineParser parser;
     parser.addHelpOption();
-    parser.addOption({"import-root", "Directory containing RibbonUIQML/qmldir.", "directory", RIBBONUI_IMPORT_ROOT});
+    parser.addOption({"import-root", "Directory containing RibbonUI/qmldir.", "directory", RIBBONUI_IMPORT_ROOT});
     parser.addOption({"dark", "Start in dark mode."});
     parser.addOption({"smoke", "Verify the editor and save a window capture.", "PNG"});
     parser.process(app);

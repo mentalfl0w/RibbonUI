@@ -1,6 +1,6 @@
 import QtQuick
 import Qt.labs.qmlmodels
-import RibbonUIQML 1.3
+import RibbonUI
 
 DelegateChoice {
     id: control
@@ -24,70 +24,36 @@ DelegateChoice {
         property var currentRowData: delegate_item.view.rowsData[delegate_item.hasHeader && !delegate_item.isHeader ? row - 1 : row] ? delegate_item.view.rowsData[delegate_item.hasHeader && !delegate_item.isHeader ? row - 1 : row] : undefined
         property bool readOnly: !(view && !isRowIndex && !needConvert && !isHeader ? typeof view.columnsReadability === "boolean" ? view.columnsReadability : view.columnsReadability[view.showRowIndex ? column -1 : column] : false)
 
-        border.color: isCurrentCell && !isHeader && !isRowIndex ? RibbonTheme.palette.tableFocus : RibbonTheme.isDarkMode ? "#565656" : "#D4D4D4"
-        border.width: isCurrentCell && !isHeader && !isRowIndex ? 2 : !isRowIndex && !isHeader ? 0.5 : 0
-
-        Rectangle{
-            visible: viewModel ? viewModel.columnsCount !== column && delegate_item.isHeader : false
-            height: parent.height
-            width: 1
-            anchors{
-                verticalCenter: parent.verticalCenter
-                right: parent.right
-            }
-            gradient: Gradient {
-                GradientStop { position: column === row && row === 0 ? 1.0 : 0.0; color: RibbonTheme.isDarkMode ? "#363636" : "#F9F9F9" }
-                GradientStop { position: 1.0; color: RibbonTheme.isDarkMode ? "#565656" : "#DDDCDA" }
-            }
-        }
-        Rectangle{
-            visible: viewModel ? viewModel.columnsCount !== column && delegate_item.isHeader : false
-            height: 1
-            width: parent.width
-            anchors{
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-            }
-            color: RibbonTheme.isDarkMode ? "#565656" : "#BCBBBA"
-        }
-        Rectangle{
-            visible: delegate_item.isRowIndex
-            height: parent.height
-            width: 1
-            anchors{
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            color: RibbonTheme.isDarkMode ? "#565656" : "#BCBBBA"
-        }
-        Rectangle{
-            visible: delegate_item.isRowIndex
-            width: parent.width
-            height: 1
-            anchors{
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-            }
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: column === row && row === 0 ? 1.0 : 0.0; color: RibbonTheme.isDarkMode ? "#363636" : "#F9F9F9" }
-                GradientStop { position: 1.0; color: RibbonTheme.isDarkMode ? "#565656" : "#DDDCDA" }
-            }
-        }
+        readonly property var palette: RibbonTheme.palette
+        readonly property bool heading: isHeader || isRowIndex
         clip: true
-        color: {
-            if(isHeader || isRowIndex){
-                if(isCurrentCell)
-                    return RibbonTheme.isDarkMode ? "#565656" : "#F0F0F0"
-                else
-                    return RibbonTheme.isDarkMode ? "#161616" : "#FBFBFB"
-            }
-            else{
-                if(isCurrentCell)
-                    return RibbonTheme.isDarkMode ? "#262626" : "#F3F3F3"
-                else
-                    return RibbonTheme.isDarkMode ? "black" : "white"
-            }
+        color: heading ? (RibbonTheme.modernStyle ? palette.ribbon : palette.panel)
+                       : isCurrentCell ? palette.selection : palette.panel
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: delegate_item.heading && !RibbonTheme.modernStyle ? delegate_item.palette.classicBorder
+                   : delegate_item.heading ? delegate_item.palette.stroke : delegate_item.palette.line
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: delegate_item.heading && !RibbonTheme.modernStyle ? delegate_item.palette.classicBorder
+                   : delegate_item.heading ? delegate_item.palette.stroke : delegate_item.palette.line
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            z: 1
+            visible: delegate_item.isCurrentCell && !delegate_item.heading
+            color: "transparent"
+            border.width: 2
+            border.color: delegate_item.palette.fieldFocus
         }
         Loader{
             id: loader
@@ -162,9 +128,11 @@ DelegateChoice {
                 }
                 RibbonText{
                     id: edit
-                    text: model && model.display != null ? model.display : ""
+                    text: model && model.display != null && !(delegate_item.isHeader && delegate_item.isRowIndex)
+                          ? model.display : ""
                     width: flick.width
                     font.pixelSize: 13
+                    font.weight: delegate_item.isHeader ? Font.DemiBold : Font.Normal
                     horizontalAlignment: RibbonText.AlignHCenter
                     verticalAlignment: RibbonText.AlignVCenter
                     Component.onCompleted: {

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
-import RibbonUIQML 1.3
+import RibbonUI
 import RibbonUIAPP
 import "components"
 
@@ -198,7 +198,7 @@ RibbonWindow {
                 }
             }
             Image {
-                source: "qrc:/qt/qml/RibbonUIQML/resources/imgs/icon.png"
+                source: "qrc:/qt/qml/RibbonUI/resources/imgs/icon.png"
                 fillMode:Image.PreserveAspectFit
                 mipmap: true
                 autoTransform: true
@@ -298,7 +298,7 @@ RibbonWindow {
         }
     }
 
-    titleBar.titleIconSource: "qrc:/qt/qml/RibbonUIQML/resources/imgs/icon.png"
+    titleBar.titleIconSource: "qrc:/qt/qml/RibbonUI/resources/imgs/icon.png"
     titleBar.rightContent:RowLayout{
         spacing: 1
         layoutDirection: Qt.RightToLeft

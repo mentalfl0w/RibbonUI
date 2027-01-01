@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import RibbonUIQML 1.3
+import RibbonUI
 
 ScrollIndicator {
     id: control

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonView {
     id: control

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonWindow {
     id: window
@@ -21,7 +21,7 @@ RibbonWindow {
         }
         spacing: 5
         Image {
-            source: "qrc:/qt/qml/RibbonUIQML/resources/imgs/icon.png"
+            source: "qrc:/qt/qml/RibbonUI/resources/imgs/icon.png"
             fillMode:Image.PreserveAspectFit
             mipmap: true
             autoTransform: true

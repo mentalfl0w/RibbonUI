@@ -1,6 +1,6 @@
 # RibbonUI 1.3 的设计工具
 
-`RibbonUICore` 提供公共类型、主题数据和图标。`RibbonUIQML` 是 QML 模块，入口是 `import RibbonUIQML 1.3`。`RibbonUIWidget` 是原生 C++ 控件库，入口是 `RibbonUI::Widget` 和 `<RibbonUIWidget/ribbonwidgets.h>`。
+`RibbonUICore` 提供公共类型、主题数据和图标。QML 模块通过 `import RibbonUI` 导入，C++ 入口为 `RibbonUIQML`。`RibbonUIWidget` 是原生 C++ 控件库，入口是 `RibbonUI::Widget` 和 `<RibbonUIWidget/ribbonwidgets.h>`。
 
 ## Qt Widgets Designer
 
@@ -47,4 +47,21 @@ ctest --test-dir build/quick-design -R ribbon_qml_design_preview --output-on-fai
   "$PWD/build/quick-design/design/RibbonUIQML/RibbonGalleryPreview.qml"
 ```
 
-设计画布可以检查表单结构和尺寸。完整的动态页内容和弹窗以运行预览为准。画布与运行预览应使用默认图形后端，强制软件渲染可能使 Modern 阴影和模糊区域发黑。
+画布与运行预览应使用默认图形后端，强制软件渲染可能使 Modern 阴影和模糊区域发黑。
+
+### Qt 5.15 的设计画布
+
+用 Qt 5.15 和 `RIBBONUI_BUILD_QML_DESIGN_PREVIEW=ON` 构建共享模块后，在预览项目中分别打开 `RibbonBasicPreview.ui.qml`、`RibbonInputPreview.ui.qml`、`RibbonProgressPreview.ui.qml`、`RibbonIndicatorPreview.ui.qml`、`RibbonViewsPreview.ui.qml` 或 `RibbonOthersPreview.ui.qml`，切换到 **Design → Form Editor**。每张表单直接加载 App 中对应的页签内容，进度与忙碌动画在画布中显示为静态状态。页签切换、动画、弹窗及其他交互可用 **Run（Ctrl+R）** 验证。
+
+同一项目也提供 `RibbonButtonPreview.ui.qml` 和 `RibbonWindowPreview.ui.qml`。窗口画布实例化实际的 `RibbonWindow` 和 QWindowKit 类型，并将窗口内容放入画布的 `Item`。原生窗口拖动、系统按钮和系统特效在应用运行时验证。
+
+## 预览 RibbonUIAPP 原始页面
+
+先构建一次 `RibbonUIAPP`。此后可以让已有程序直接加载源码中的 QML，沿用 App 的 C++ 类型、上下文属性与窗口初始化。下面以 Linux 上的 Qt 6 构建为例，从仓库根目录运行。
+
+```sh
+./build/quick/app/release/RibbonUI-APP \
+  --preview-qml-dir "$PWD/apps/RibbonUIAPP/qml/qml/Qt6"
+```
+
+保存页面后重新运行已有的可执行文件即可。在 Qt Creator 里可将同样的参数填入运行配置，并用已有二进制启动。Qt 5 构建使用 `Qt5` 目录。修改 C++、新增原生类型或修改编进资源的图片时，需要重建相应目标。

@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 RibbonProgressBar {
     id: control
@@ -41,22 +41,23 @@ RibbonProgressBar {
         antialiasing: true
         renderTarget: Canvas.Image
         property real startAngle
-        property real sweepAngle
+        property real sweepAngle: control.staticPreview ? 120 : 0
         SequentialAnimation on startAngle {
             loops: Animation.Infinite
-            running: control.visible && control.indeterminate
+            running: control.visible && control.indeterminate && !control.staticPreview
             PropertyAnimation { from: 0; to: 450; duration: control.animationDuration/2; easing.type: Easing.OutSine }
             PropertyAnimation { from: 450; to: 1080; duration: control.animationDuration/2; easing.type: Easing.OutSine }
         }
         SequentialAnimation on sweepAngle {
             loops: Animation.Infinite
-            running: control.visible && control.indeterminate
+            running: control.visible && control.indeterminate && !control.staticPreview
             PropertyAnimation { from: 0; to: 180; duration: control.animationDuration/2; easing.type: Easing.OutSine }
             PropertyAnimation { from: 180; to: 0; duration: control.animationDuration/2; easing.type: Easing.OutSine }
         }
         onStartAngleChanged: {
             requestPaint()
         }
+        onSweepAngleChanged: requestPaint()
         onPaint: {
             var ctx = canvas.getContext("2d")
             ctx.clearRect(0, 0, canvas.width, canvas.height)

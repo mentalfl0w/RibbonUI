@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls
-import RibbonUIQML 1.3
+import RibbonUI
 
 MenuSeparator {
     id: control

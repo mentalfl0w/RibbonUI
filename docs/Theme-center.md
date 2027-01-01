@@ -33,7 +33,7 @@ Qt 5.15 和 Qt 6 均可直接嵌入主题编辑器。为便于窄窗口换行，
 
 ```qml
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI
 
 RibbonThemeCenter {
     width: parent.width

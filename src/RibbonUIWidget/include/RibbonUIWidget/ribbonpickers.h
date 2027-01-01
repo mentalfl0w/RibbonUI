@@ -15,6 +15,7 @@ public:
     int iconSource() const { return glyph; }
     void setIconSource(int value);
 protected:
+    void changeEvent(QEvent *event) override;
     void paintEvent(QPaintEvent *) override;
 private:
     int glyph = 0;

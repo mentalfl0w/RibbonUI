@@ -1,6 +1,6 @@
 # RibbonUI 1.3.0 开发版
 
-Qt 5 和 Qt 6 均可使用 `import RibbonUIQML 1.3`。QML 的组件名沿用原名，`RibbonUI.version` 返回发行版本。1.3 版升级时应重编使用 C++ 头文件的程序，并将旧的 `Ribbon::` 引用迁移到 `RibbonUICore::` 或 `RibbonUIWidget::`。
+Qt 6 使用 `import RibbonUI`，Qt 5.15 使用带版本的 `import RibbonUI 1.3`。既有的 `import RibbonUI 1.0` 和 `import RibbonUI 1.1` 可继续使用。QML 的组件名沿用原名，`RibbonUI.version` 返回发行版本。1.3 版升级时应重编使用 C++ 头文件的程序，并将旧的 `Ribbon::` 引用迁移到 `RibbonUICore::` 或 `RibbonUIWidget::`。
 
 ## RibbonTemplate 迁移
 
@@ -10,11 +10,11 @@ Qt 5 和 Qt 6 均可使用 `import RibbonUIQML 1.3`。QML 的组件名沿用原�
 | --- | --- |
 | Git 子模块 | 公开发布时将 `3rdparty/RibbonUI` 固定到对应 1.3 提交。开发时用 `RIBBONUI_CHECKOUT` 指定本地源码。QWindowKit 由 RibbonUI 的子模块管理。 |
 | CMake | Quick 链接 `RibbonUI::QML`，Qt 6 静态构建另链接 `RibbonUIQMLplugin`。原生模板链接 `RibbonUI::Widget`。 |
-| QML | 两个 Qt 版本的入口、组件和页面统一改为 `import RibbonUIQML 1.3`。检查引用 RibbonUI 资源的 `qrc:` URL。 |
-| C++ | 引入 `<RibbonUIQML/ribbonqml.h>`，在 `QGuiApplication` 前调用 `RibbonUIQML::initialize()`，加载窗口前调用 `RibbonUIQML::registerWindowTypes()`。静态模块使用 `RibbonUIQMLPlugin`，Qt 5 的静态注册函数为 `qml_static_register_types_RibbonUIQML()`。 |
-| 部署 | 配置 QML 导入根目录以便查找 `RibbonUIQML/qmldir`。Windows 自定义复制逻辑对应 `RibbonUIQML.dll`；模块安装、应用打包及 Debug 后缀要和当前 SDK 及构建配置一致。 |
+| QML | 模块 URI 沿用 `RibbonUI`，库资源仍位于 `qrc:/qt/qml/RibbonUI/`。 |
+| C++ | 引入 `<RibbonUIQML/ribbonqml.h>`，在 `QGuiApplication` 前调用 `RibbonUIQML::initialize()`，加载窗口前调用 `RibbonUIQML::registerWindowTypes()`。静态模块使用 `RibbonUIPlugin`，Qt 5 的静态注册函数为 `qml_static_register_types_RibbonUI()`。 |
+| 部署 | 配置 QML 导入根目录以便查找 `RibbonUI/qmldir`。Windows 自定义复制逻辑对应 `RibbonUIQML.dll`；模块安装、应用打包及 Debug 后缀要和当前 SDK 及构建配置一致。 |
 
-应用资源前缀与库模块 URI 各自管理。模板自己的主场景 URL 跟随其 `qt_add_qml_module` 资源前缀；库内资源使用 `/qt/qml/RibbonUIQML/`。接入细节和静态启动顺序可对照 [RibbonUIAPP 的 C++ 入口](../apps/RibbonUIAPP/qml/source/example.cpp)和 [CMake 配置](../apps/RibbonUIAPP/qml/CMakeLists.txt)。
+应用资源前缀与库模块 URI 各自管理。模板自己的主场景 URL 跟随其 `qt_add_qml_module` 资源前缀；库内资源使用 `/qt/qml/RibbonUI/`。接入细节和静态启动顺序可对照 [RibbonUIAPP 的 C++ 入口](../apps/RibbonUIAPP/qml/source/example.cpp)和 [CMake 配置](../apps/RibbonUIAPP/qml/CMakeLists.txt)。
 
 ## 主题与控件
 
@@ -90,7 +90,7 @@ Qt 5 和 Qt 6 均可使用 `import RibbonUIQML 1.3`。QML 的组件名沿用原�
 ```sh
 git submodule update --init --recursive
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release \
-  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUIQML"
+  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUI"
 cmake --build build --config Release
 cmake -S src/RibbonUICore -B build/core-tests -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release
 cmake --build build/core-tests --config Release
@@ -103,7 +103,7 @@ ctest --test-dir build/core-tests -C Release --output-on-failure
 
 完整的组件映射、独立构建和示例见 [原生 Widgets](NativeWidgets.md)。
 
-Qt 5.15 和 Qt 6 共用三个 QML 文件。导入 `RibbonUIQML 1.3` 即可使用。
+Qt 5.15 和 Qt 6 共用三个选择器，统一从 `RibbonUI` 模块导入。
 
 | 组件 | 可读写属性 | 用户操作 |
 | --- | --- | --- |

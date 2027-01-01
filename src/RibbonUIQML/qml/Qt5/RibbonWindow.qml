@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 import QtQuick.Window 2.15
 import QWindowKit 1.0
 
@@ -30,6 +30,8 @@ Window {
     property color windowTint: RibbonTheme.isDarkMode ? "#2C2B29" : "#FFFFFF"
     // Only for a home window explicitly presented by RibbonSplashScreen.
     property bool deferShowUntilIncubated: false
+    // Qt 5 Designer renders Item roots. An explicit canvas can host this window's frame and content.
+    property var designCanvas: null
     visible: false
     color: {
         if (Qt.platform.os === "windows" || Qt.platform.os === "osx")
@@ -43,11 +45,13 @@ Window {
     }
 
     onActiveChanged: {
-        if(Qt.platform.os === "osx")
+        if (!designCanvas && Qt.platform.os === "osx")
             PlatformSupport.showSystemTitleBtns(window,active)
     }
 
     onBlurBehindWindowChanged: {
+        if (designCanvas)
+            return
         if (Qt.platform.os === 'windows')
             windowAgent.setWindowAttribute("dwm-blur", blurBehindWindow)
         else if (Qt.platform.os === 'osx')
@@ -55,6 +59,8 @@ Window {
     }
 
     Component.onCompleted: {
+        if (designCanvas)
+            return
         windowAgent.setup(window)
         if (Qt.platform.os === 'windows')
         {
@@ -85,6 +91,7 @@ Window {
     }
     Item{
         id: windowItems
+        parent: window.designCanvas || window.contentItem
         anchors{
             fill: parent
             topMargin: border_rect.border.width + windowsTopFix
@@ -109,22 +116,26 @@ Window {
     Connections{
         target: RibbonTheme
         function onIsDarkModeChanged() {
+            if (window.designCanvas)
+                return
             windowAgent.setWindowAttribute("dark-mode", RibbonTheme.isDarkMode)
             if (Qt.platform.os === 'osx')
                 windowAgent.setWindowAttribute("blur-effect", blurBehindWindow ? RibbonTheme.isDarkMode ? "dark" : "light" : "none")
         }
     }
     Rectangle{
+        parent: window.designCanvas || window.contentItem
         z:99
-        anchors.fill: border_rect
+        anchors.fill: border_rect.parent === parent ? border_rect : undefined
         anchors.margins: border_rect.border.width
         radius: Math.max(0, border_rect.radius - border_rect.border.width)
         antialiasing: radius > 0
         color: !RibbonTheme.isDarkMode ? Qt.rgba(255,255,255,0.3) : Qt.rgba(0,0,0,0.3)
-        visible: !Window.active
+        visible: !window.designCanvas && !Window.active
     }
     Rectangle{
         id: border_rect
+        parent: window.designCanvas || window.contentItem
         z: -1
         anchors.fill: parent
         anchors.topMargin: windowsTopFix
@@ -136,7 +147,7 @@ Window {
         border.width: RibbonTheme.modernStyle && window.visibility === Window.Windowed ?  1 : 0
         radius: !RibbonTheme.modernStyle || window.visibility !== Window.Windowed ? 0
                 : Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10
-        visible: RibbonTheme.modernStyle || blurBehindWindow
+        visible: !!window.designCanvas || RibbonTheme.modernStyle || blurBehindWindow
     }
     RibbonPopup{
         id: pop

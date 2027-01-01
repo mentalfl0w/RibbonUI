@@ -599,6 +599,22 @@
         <source>Open Table View</source>
         <translation></translation>
     </message>
+    <message>
+        <source>Pickers</source>
+        <translation>Pickers</translation>
+    </message>
+    <message>
+        <source>Theme Swatches</source>
+        <translation>Theme Swatches</translation>
+    </message>
+    <message>
+        <source>Color Picker</source>
+        <translation>Color Picker</translation>
+    </message>
+    <message>
+        <source>Date Picker</source>
+        <translation>Date Picker</translation>
+    </message>
 </context>
 <context>
     <name>about</name>

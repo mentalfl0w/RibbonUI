@@ -42,10 +42,15 @@ void registerWindowTypes()
     QWK::registerTypes(nullptr);
 }
 
+#ifdef RIBBONUI_QT5_DESIGN_PREVIEW
+// Qt 5 Designer loads the module into its own process without the App launcher.
+Q_COREAPP_STARTUP_FUNCTION(registerWindowTypes)
+#endif
+
 RibbonLocalization *RibbonUI::defaultTranslator()
 {
     if (auto *engine = qmlEngine(this)) {
-        const int id = qmlTypeId("RibbonUIQML", 1, 3, "RibbonLocalization");
+        const int id = qmlTypeId("RibbonUI", 1, 3, "RibbonLocalization");
         if (id >= 0) {
             if (auto *translator = engine->singletonInstance<RibbonLocalization *>(id))
                 return translator;

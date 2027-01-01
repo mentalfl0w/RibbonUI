@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
-import RibbonUIQML 1.3
+import RibbonUI
 
 ToolTip {
     id: control

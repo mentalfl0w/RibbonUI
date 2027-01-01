@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Button {
     id: root
@@ -55,7 +55,7 @@ Button {
         implicitHeight: adaptHeight && root.parent ? Math.max(root.parent.height, layout.height) : layout.height + 10
         Rectangle{
             anchors.fill: parent
-            radius: background.radius
+            radius: background ? background.radius : RibbonTheme.metrics.controlRadius
             color: {
                 if (!showHoveredBg)
                     return "transparent"

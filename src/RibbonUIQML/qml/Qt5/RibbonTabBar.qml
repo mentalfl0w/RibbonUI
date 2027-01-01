@@ -3,7 +3,7 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
 import QtQuick.Window 2.15
 import QtGraphicalEffects 1.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Item{
     id: root
@@ -14,6 +14,9 @@ Item{
         right:parent.right
     }
     property bool folded: false
+    // A Form Editor preview can show one page outside SwipeView's virtualized list.
+    property int designPage: -1
+    onDesignPageChanged: if (designViewport.ready) showDesignPage()
     property int lastIndex
     default property alias content: stack.contentData
     property alias rightToolBar: tool_bar.data
@@ -143,7 +146,12 @@ Item{
                 Layout.alignment: Qt.AlignHCenter
                 background: Item{}
                 position: TabBar.Header
-                currentIndex: stack.currentIndex
+                Binding {
+                    target: bar
+                    property: "currentIndex"
+                    value: stack.currentIndex
+                    when: root.designPage < 0
+                }
             }
         }
     }
@@ -194,16 +202,18 @@ Item{
     SwipeView {
         id: stack
         z:0
+        visible: root.designPage < 0
         anchors{
             top: bar_view.bottom
             left: parent.left
-            right:parent.right
+            // In the Qt 5 Designer items can arrive before contentItem.
+            right: stack.contentItem ? parent.right : undefined
             rightMargin: foldButton.width + 4
         }
         interactive: false
         clip: true
         property int origin_height: root.height - bar.contentHeight - top_border.height * 2
-        height: folded ? 0 :origin_height
+        height: !contentItem || folded ? 0 : origin_height
         currentIndex: bar.currentIndex
         background: Item{
             anchors{
@@ -258,16 +268,49 @@ Item{
                 if(item instanceof RibbonTabPage){
                     let btn = ribbonTabButton.createObject(bar,{text:item.title,index:sign})
                     item.titleChanged.connect(function(){btn.text=item.title})
-                    if (sign===0)
+                    if (sign === Math.max(root.designPage, 0))
                     {
                         btn.checked = true
                     }
                     sign++
-                    btn.need_fold.connect(hideStack)
+                    if (root.designPage < 0)
+                        btn.need_fold.connect(hideStack)
                     root.foldedChanged.connect(function(){btn.setFolded(folded)})
                 }
             }
+            designViewport.ready = true
+            if (root.designPage >= 0)
+                root.showDesignPage()
         }
+    }
+
+    Item {
+        id: designViewport
+        anchors.fill: stack
+        anchors.margins: root.modernMargin
+        clip: true
+        property bool ready: false
+        property int pageIndex: -1
+        property var page
+    }
+
+    function showDesignPage() {
+        if (designViewport.page) {
+            const previousPage = designViewport.page
+            previousPage.designCanvas = false
+            previousPage.anchors.fill = undefined
+            stack.insertItem(designViewport.pageIndex, previousPage)
+            designViewport.page = null
+        }
+        if (designPage < 0 || designPage >= stack.count)
+            return
+        const page = stack.takeItem(designPage)
+        designViewport.page = page
+        designViewport.pageIndex = designPage
+        page.parent = designViewport
+        page.anchors.fill = designViewport
+        page.designCanvas = true
+        setPage(designPage)
     }
 
     Rectangle {

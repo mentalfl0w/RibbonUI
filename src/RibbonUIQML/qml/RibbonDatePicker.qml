@@ -1,6 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 Row {
     id: root
@@ -89,11 +89,14 @@ Row {
         y: root.height + 4
         margins: 4
         padding: 10
+        topPadding: RibbonTheme.modernStyle ? 10 : 8
+        bottomPadding: topPadding
         focus: true
         width: 272
-        height: 278
+        height: RibbonTheme.modernStyle ? 309 : 283
         property date month: new Date()
-        readonly property int offset: (month.getDay() + 7 - Qt.locale().firstDayOfWeek) % 7
+        // Match the native calendar by showing a leading week when the month starts on the first weekday.
+        readonly property int offset: (month.getDay() + 13 - Qt.locale().firstDayOfWeek) % 7 + 1
         function moveMonth(delta) {
             var d = new Date(month)
             d.setMonth(d.getMonth() + delta)
@@ -113,8 +116,8 @@ Row {
         }
         background: Rectangle {
             color: root.ribbonColors.panel
-            border.color: root.ribbonColors.stroke
-            radius: 8
+            border.color: RibbonTheme.modernStyle ? root.ribbonColors.stroke : root.ribbonColors.classicBorder
+            radius: RibbonTheme.modernStyle ? RibbonTheme.metrics.panelRadius : RibbonTheme.metrics.menuRadius
         }
         contentItem: Column {
             Row {
@@ -123,21 +126,27 @@ Row {
                     AbstractButton {
                         id: nav
                         width: index === 1 ? 180 : 36
-                        height: 36
-                        enabled: index !== 1
+                        height: RibbonTheme.modernStyle ? 36 : 34
+                        enabled: index === 0
+                                 ? calendar.month.getFullYear() > 1 || calendar.month.getMonth() > 0
+                                 : index === 2 && (calendar.month.getFullYear() < 9999 || calendar.month.getMonth() < 11)
                         hoverEnabled: true
                         Accessible.name: index === 0 ? qsTr("Previous month") : index === 2 ? qsTr("Next month") : caption.text
                         onClicked: calendar.moveMonth(index - 1)
                         background: Rectangle {
-                            radius: 4
-                            color: nav.hovered || nav.visualFocus ? root.ribbonColors.hover : "transparent"
+                            radius: RibbonTheme.metrics.fieldRadius
+                            color: nav.down ? root.ribbonColors.pressed
+                                           : nav.hovered ? root.ribbonColors.hover : "transparent"
+                            border.width: nav.visualFocus ? 1 : 0
+                            border.color: root.ribbonColors.fieldFocus
                         }
                         contentItem: Text {
                             id: caption
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
-                            color: root.ribbonColors.ink
+                            color: index === 1 || nav.enabled ? root.ribbonColors.ink : root.ribbonColors.disabled
                             font.pixelSize: index === 1 ? 14 : 20
+                            font.weight: index === 1 ? Font.DemiBold : Font.Normal
                             text: index === 0 ? "‹" : index === 2 ? "›" : calendar.month.toLocaleDateString(Qt.locale(), "MMMM yyyy")
                         }
                     }
@@ -148,7 +157,7 @@ Row {
                     model: 7
                     Text {
                         width: 36
-                        height: 30
+                        height: RibbonTheme.modernStyle ? 30 : 26
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -164,7 +173,7 @@ Row {
                     AbstractButton {
                         id: day
                         width: 36
-                        height: 32
+                        height: RibbonTheme.modernStyle ? 32 : 30
                         hoverEnabled: true
                         readonly property date dateValue: {
                             var d = new Date(calendar.month)
@@ -173,26 +182,51 @@ Row {
                         }
                         enabled: dateValue.getFullYear() > 0 && dateValue.getFullYear() <= 9999
                         readonly property bool selected: dateValue.toDateString() === root.currentDate.toDateString()
+                        readonly property bool today: dateValue.toDateString() === new Date().toDateString()
                         Accessible.name: dateValue.toLocaleDateString(Qt.locale())
                         onClicked: {
                             calendar.close()
                             root.select(dateValue.getFullYear(), dateValue.getMonth() + 1, dateValue.getDate())
                         }
-                        background: Rectangle {
-                            radius: 4
-                            color: day.selected ? root.ribbonColors.accent : day.hovered ? root.ribbonColors.hover : "transparent"
-                            border.width: day.visualFocus ? 1 : 0
-                            border.color: root.ribbonColors.fieldFocus
+                        background: Item {
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                radius: RibbonTheme.modernStyle ? RibbonTheme.metrics.fieldRadius : 2
+                                color: day.selected ? (RibbonTheme.modernStyle ? root.ribbonColors.accent
+                                                                                 : root.ribbonColors.selection)
+                                                    : day.down ? root.ribbonColors.pressed
+                                                    : day.hovered ? root.ribbonColors.hover : "transparent"
+                                border.width: day.visualFocus || (day.today && !day.selected)
+                                              || (day.selected && !RibbonTheme.modernStyle) ? 1 : 0
+                                border.color: root.ribbonColors.fieldFocus
+                            }
                         }
                         contentItem: Text {
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             font.pixelSize: 13
-                            color: day.selected ? root.ribbonColors.onAccent
+                            color: day.selected ? (RibbonTheme.modernStyle ? root.ribbonColors.onAccent
+                                                                            : root.ribbonColors.ink)
                                   : day.dateValue.getMonth() === calendar.month.getMonth() ? root.ribbonColors.ink : root.ribbonColors.muted
                             text: day.dateValue.getDate()
                         }
                     }
+                }
+            }
+            Rectangle { width: 252; height: 1; color: root.ribbonColors.line }
+            RibbonButton {
+                objectName: "calendarToday"
+                anchors.right: parent.right
+                height: RibbonTheme.modernStyle ? 30 : 26
+                text: qsTr("Today")
+                showBg: false
+                textColorReverse: false
+                isDarkMode: root.isDarkMode
+                onClicked: {
+                    const today = new Date()
+                    calendar.close()
+                    root.select(today.getFullYear(), today.getMonth() + 1, today.getDate())
                 }
             }
         }

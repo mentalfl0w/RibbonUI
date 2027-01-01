@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Window
-import RibbonUIQML 1.3
+import RibbonUI
 import RibbonUIAPP
 
 RibbonBackStagePage{

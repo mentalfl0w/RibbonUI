@@ -1,7 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.11
-import RibbonUIQML 1.3
+import RibbonUI 1.3
 
 ScrollBar {
     id: control
@@ -97,8 +97,8 @@ ScrollBar {
         id: decreaseButton
         objectName: "scrollDecrease"
         z: 1
-        opacity: control.background.opacity
-        visible: control.background.visible && opacity > 0
+        opacity: control.background ? control.background.opacity : 0
+        visible: !!control.background && control.background.visible && opacity > 0
         hoverEnabled: true
         focusPolicy: Qt.NoFocus
         width: 18
@@ -119,8 +119,8 @@ ScrollBar {
         id: increaseButton
         objectName: "scrollIncrease"
         z: 1
-        opacity: control.background.opacity
-        visible: control.background.visible && opacity > 0
+        opacity: control.background ? control.background.opacity : 0
+        visible: !!control.background && control.background.visible && opacity > 0
         hoverEnabled: true
         focusPolicy: Qt.NoFocus
         width: 18

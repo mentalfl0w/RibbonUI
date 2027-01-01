@@ -1,103 +1,78 @@
 # RibbonUI
 
-RibbonUI 是一个面向 Qt 桌面应用的 Ribbon 风格 UI 组件库，提供 Qt Quick 控件和原生 Qt Widgets 控件。组件涵盖功能区、窗口框架、表单输入、进度指示、表格、通知和弹窗，支持浅色与深色主题。
+[English](README.md) · **简体中文**
 
-[English](README.md) · [组件一览](#组件一览) · [快速接入](#快速接入) · [设计工具](docs/Designer.md) · [应用模板](#应用模板)
+面向 **Qt 5.15 和 Qt 6** 的功能区界面库，提供可折叠功能区、纸张视图，以及 **Qt Quick（QML）** 和 **原生 Qt Widgets** 共有的 **59 个组件类型**。
 
-![Modern 风格下的 RibbonUI 控件，左侧为 Qt Quick，右侧为原生 Qt Widgets](pictures/ribbon-controls.png)
+[RibbonDocs](https://doc.ourdocs.cn/zh-cn/docs/) · [组件目录](#59-个组件类型) · [可视化设计预览](#可视化设计预览) · [RibbonTemplate](#从应用模板开始)
 
-## 选择模块
+| Modern · 浅色 | Modern · 深色 |
+| --- | --- |
+| ![RibbonUIAPP 的 Modern 浅色界面](pictures/showcase/modern-light.webp) | ![RibbonUIAPP 的 Modern 深色界面](pictures/showcase/modern-dark.webp) |
 
-| 模块 | 接入入口 | 用途 |
-| --- | --- | --- |
-| `RibbonUIQML` | `import RibbonUIQML 1.3`，CMake `RibbonUI::QML` | Qt Quick 应用 |
-| `RibbonUIWidget` | `<RibbonUIWidget/ribbonwidgets.h>`，CMake `RibbonUI::Widget` | C++ Qt Widgets 应用，无需 Qt Quick 或 QML |
-| `RibbonUICore` | CMake `RibbonUI::Core` | 在 C++ 中使用共享的色板、尺寸、图标和命令 |
+| Classic · 浅色 | Classic · 深色 |
+| --- | --- |
+| ![RibbonUIAPP 的 Classic 浅色界面](pictures/showcase/classic-light.webp) | ![RibbonUIAPP 的 Classic 深色界面](pictures/showcase/classic-dark.webp) |
+
+![展开 Modern 风格的通知面板](pictures/showcase/blur-live.gif)
+
+## 59 个组件类型
+
+| 分类 | 常用组件 |
+| --- | --- |
+| [窗口与功能区](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#window-and-ribbon) | Ribbon 窗口、标题栏、可折叠功能区、后台导航 |
+| [按钮与输入](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#buttons-and-input) | [按钮](https://doc.ourdocs.cn/zh-cn/docs/buttons/)、开关、输入框、滑块、颜色与日期选择器 |
+| [进度与分页](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#progress-and-pagination) | 进度条、进度环、忙碌指示器、分页控件 |
+| [表格与视图](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#tables-and-views) | 表格、纸张视图、消息列表 |
+| [通知与弹层](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#notifications-and-overlays) | 消息栏、菜单、对话框、引导、启动屏 |
+| [主题与特效](https://doc.ourdocs.cn/zh-cn/docs/menu_page/#themes-and-effects) | 主题中心、图标、阴影、模糊 |
+
+## 可视化设计预览
+
+示例表单包含 **Basic、Input、Progress、Indicator、Views、Others** 六个页签。
+
+| [Qt Creator · QML 设计画布](https://doc.ourdocs.cn/zh-cn/docs/design-tools/#qt-creator) | [Qt Designer · Widgets 表单预览](https://doc.ourdocs.cn/zh-cn/docs/design-tools/#qt-widgets-designer) |
+| --- | --- |
+| ![Qt Creator Form Editor 中的 QML 进度页](pictures/showcase/qt-creator.webp) | ![Qt Widgets Designer 表单预览中的原生进度页](pictures/showcase/qt-widgets-designer.webp) |
+
+在 Qt Creator 中通过 **Design → Form Editor** 查看 QML 画布，在 Qt Designer 中通过 **Form → Preview** 查看原生表单。在 Qt Creator 按 **Ctrl+R** 运行预览，可切换页签、播放动画和操作弹窗。 [构建并打开预览](docs/Designer.md)
 
 ## 快速接入
 
-需要 CMake 3.21+、支持 C++17 的编译器和 Qt SDK。新构建使用 Qt 6.12.1 LTS。Linux CI 同时覆盖 Qt 5.15.2。SDK 模块和平台细节见 [Qt 兼容性说明](docs/Qt-compatibility.md#验证)。每套 Qt SDK 使用独立构建目录。
-
-```sh
-git clone --recursive https://github.com/mentalfl0w/RibbonUI.git
-cd RibbonUI
-```
+使用 `git clone --recursive https://github.com/mentalfl0w/RibbonUI.git` 检出源码及子模块。构建需要 Qt 5.15 或 Qt 6、CMake 3.21+ 和 C++17 编译器。构建 `RibbonUIAPP` 可运行 Qt Quick 演示，构建 `RibbonUIAPPWidgets` 可运行原生演示。 [构建与接入指南](https://doc.ourdocs.cn/zh-cn/docs/getting-started/)
 
 ### Qt Quick
 
-```sh
-cmake -S . -B build/quick -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release
-cmake --build build/quick --config Release --target RibbonUIAPP
-```
-
-运行 `build/quick/app/release` 下的 `RibbonUI-APP`，也可以在 Qt Creator 里构建和运行同一目标。
-
-在 QML 场景中使用控件：
+CMake 目标链接 `RibbonUI::QML`。Qt 6 使用 `import RibbonUI`，Qt 5.15 使用带版本的 `import RibbonUI 1.3`。旧项目的 `import RibbonUI 1.0` 可以继续使用。
 
 ```qml
 import QtQuick 2.15
-import RibbonUIQML 1.3
+import RibbonUI
 
-Item {
-    width: 320
-    height: 160
-
-    RibbonButton {
-        anchors.centerIn: parent
-        text: qsTr("Save")
-        iconSource: RibbonIcons.Save
-    }
+RibbonButton {
+    text: qsTr("保存")
+    iconSource: RibbonIcons.Save
 }
 ```
 
-接入已有 CMake 工程：
-
-```cmake
-set(RIBBONUI_BUILD_EXAMPLES OFF)
-add_subdirectory(path/to/RibbonUI)
-target_link_libraries(myapp PRIVATE RibbonUI::QML)
-```
-
-动态模块的导入路径需指向包含 `RibbonUIQML` 的上级目录，默认是 `<build>/qml`。使用 `RibbonWindow` 时，启动顺序及 QWindowKit 注册见 [应用入口](apps/RibbonUIAPP/qml/source/example.cpp)。
-
 ### 原生 Qt Widgets
 
-```sh
-cmake -S . -B build/widgets -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release \
-  -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_BUILD_WIDGET_APP=ON
-cmake --build build/widgets --config Release --target RibbonUIAPPWidgets
+CMake 目标链接 `RibbonUI::Widget`。原生端可直接用于 C++ Widgets 工程，无需引入 Qt Quick。
+
+```cpp
+#include <RibbonUIWidget/ribbonwidgets.h>
+
+auto *save = new RibbonUIWidget::RibbonButton(parent);
+save->setText(QObject::tr("保存"));
 ```
 
-运行 `build/widgets/app/release` 下的 `RibbonUI-APP-Widgets`。在已有 CMake 工程中接入：
+[原生 Widgets 接入](docs/NativeWidgets.md) · [独立 Widgets 示例](examples/NativeWidgets)
 
-```cmake
-set(RIBBONUI_BUILD_QUICK OFF)
-set(RIBBONUI_BUILD_WIDGETS ON)
-add_subdirectory(path/to/RibbonUI)
-target_link_libraries(myapp PRIVATE RibbonUI::Widget)
-```
+两端共用 `RibbonUICore` 的色板、尺寸、图标与 C++ 命令类型，CMake 目标为 `RibbonUI::Core`。
 
-包含 `<RibbonUIWidget/ribbonwidgets.h>` 后，使用 `RibbonUIWidget` 命名空间。[原生 Widgets 指南](docs/NativeWidgets.md) 有完整的 Ribbon 窗口示例和组件映射。[NativeWidgets 示例](examples/NativeWidgets) 可作为独立的 CMake 下游工程构建。
+## 从应用模板开始
 
-## 组件一览
-
-| 类别 | 常用组件 |
-| --- | --- |
-| 窗口与功能区 | `RibbonWindow`、`RibbonTabBar`、`RibbonTabPage`、`RibbonTabGroup`、`RibbonBottomBar` |
-| 基础控件与输入 | `RibbonButton`、`RibbonPushButton`、`RibbonSlider`、`RibbonLineEdit`、`RibbonComboBox`、`RibbonSpinBox` 以及颜色、日期选择器 |
-| 进度与数据 | `RibbonProgressBar`、`RibbonProgressRing`、`RibbonPageIndicator`、`RibbonTableView` |
-| 反馈与浮层 | `RibbonMenu`、`RibbonPopupDialog`、`RibbonMessageBar`、`RibbonMessageListView` |
-| 外观 | [主题、强调色与窗口边框](docs/Theme-center.md) |
-
-## 文档与设计工具
-
-- **1.3.0 开发版**的接入、迁移和原生组件用法见 [Qt 兼容性与迁移指南](docs/Qt-compatibility.md)和 [原生 Widgets 指南](docs/NativeWidgets.md)。
-- [RibbonDocs](https://github.com/mentalfl0w/RibbonDocs) 维护[在线文档](https://doc.ourdocs.cn/docs/)的源码。1.3 文档提供中英文接入指南、组件映射、设计预览、主题和迁移说明。
-- 两套交互预览均覆盖 Basic、Input、Progress、Indicator、Views、Others 六页。Qt Quick 在 Qt Creator 中运行预览项目，Widgets 在 Qt Designer 中使用 **表单 → 预览**。[构建并打开预览](docs/Designer.md)
-
-## 应用模板
-
-[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) 提供 1.3 的 Qt Quick 与原生 Qt Widgets 应用起点。配置新版模板时，将 `RIBBON_TEMPLATE_BACKEND` 设为 `QML` 或 `Widgets`。开发期间可通过 `RIBBONUI_CHECKOUT` 指定本地 RibbonUI 1.3 源码。[模板迁移清单](docs/Qt-compatibility.md#ribbontemplate-迁移)
+[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) 提供可直接构建的桌面应用起点。Qt Quick 使用 `RIBBON_TEMPLATE_BACKEND=QML`，原生 Widgets 使用 `RIBBON_TEMPLATE_BACKEND=Widgets`。 [模板使用指南](https://doc.ourdocs.cn/zh-cn/docs/template/)
 
 ## 许可与鸣谢
 

@@ -9,7 +9,7 @@ target_link_libraries(document_widgets PRIVATE RibbonUI::Widget)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick)
 set(RIBBONUI_IMPORT_ROOT "" CACHE PATH "Directory containing the shared RibbonUI QML module")
-find_library(ribbon_plugin NAMES RibbonUIQML PATHS "${RIBBONUI_IMPORT_ROOT}/RibbonUIQML" NO_DEFAULT_PATH REQUIRED)
+find_library(ribbon_plugin NAMES RibbonUIQML PATHS "${RIBBONUI_IMPORT_ROOT}/RibbonUI" NO_DEFAULT_PATH REQUIRED)
 add_executable(document_qml main.cpp formatter.h)
 set_target_properties(document_qml PROPERTIES AUTOMOC ON)
 target_compile_features(document_qml PRIVATE cxx_std_17)

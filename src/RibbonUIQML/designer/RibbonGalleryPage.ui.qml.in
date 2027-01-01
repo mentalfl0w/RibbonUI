@@ -1,0 +1,7 @@
+import QtQuick 2.15
+
+RibbonGalleryCanvas {
+    width: 960
+    height: 240
+    pageIndex: @page_index@
+}

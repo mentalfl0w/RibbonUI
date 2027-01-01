@@ -1,7 +1,7 @@
 # Ribbon control interactions
 
 Run from the repository root with a built dynamic plugin and the matching Qt SDK.
-The import root contains the `RibbonUIQML` directory. Tests use Qt Quick Test and need
+The import root contains the `RibbonUI` directory. Tests use Qt Quick Test and need
 a window that can receive focus. Do not interact with that window during a run.
 
 ```sh

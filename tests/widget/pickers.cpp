@@ -3,7 +3,6 @@
 #include <RibbonUICore/ribbonicons.h>
 #include <QAbstractButton>
 #include <QCalendarWidget>
-#include <QMenu>
 #include <QLayout>
 #include <QtTest>
 
@@ -76,15 +75,28 @@ private slots:
         auto trigger = picker.findChild<QAbstractButton *>("calendarButton");
         QVERIFY(trigger);
         trigger->click();
-        auto menu = picker.findChild<QMenu *>();
-        QVERIFY(menu && menu->isVisible());
-        auto calendar = menu->findChild<QCalendarWidget *>();
+        auto popup = picker.findChild<QWidget *>("calendarPopup");
+        QVERIFY(popup && popup->isVisible());
+        auto calendar = popup->findChild<QCalendarWidget *>();
         QVERIFY(calendar);
         QCOMPARE(calendar->selectedDate(), picker.currentDate());
-        calendar->showNextMonth();
+        auto nextMonth = popup->findChild<QAbstractButton *>("nextMonth");
+        QVERIFY(nextMonth);
+        nextMonth->click();
         QCOMPARE(calendar->monthShown(), 3);
-        menu->close();
+        QTest::keyClick(popup, Qt::Key_Escape);
+        QVERIFY(!popup->isVisible());
         QCOMPARE(picker.currentDate(), QDate(2024, 2, 29));
+
+        trigger->click();
+        QCOMPARE(calendar->monthShown(), 2);
+        QSignalSpy edits(&picker, &RibbonDatePicker::activated);
+        auto today = popup->findChild<QAbstractButton *>("calendarToday");
+        QVERIFY(today);
+        today->click();
+        QCOMPARE(picker.currentDate(), QDate::currentDate());
+        QCOMPARE(edits.size(), 1);
+        QVERIFY(!popup->isVisible());
     }
 
     void channels()
