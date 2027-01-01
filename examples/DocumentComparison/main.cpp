@@ -1,4 +1,4 @@
-#include "ribbonui.h"
+#include <RibbonUIQML/ribbonqml.h>
 #include "formatter.h"
 
 #include <QGuiApplication>
@@ -9,7 +9,7 @@
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
-    RibbonUI::registerTypes(nullptr);
+    RibbonUIQML::registerWindowTypes();
     DocumentFormatter formatter;
     QQmlApplicationEngine engine;
     engine.addImportPath(QStringLiteral(RIBBON_DOCUMENT_IMPORT));

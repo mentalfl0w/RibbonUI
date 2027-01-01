@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import RibbonUI 1.1
+import RibbonUIQML 1.3
 
 RibbonTabGroup {
     id: group

@@ -15,7 +15,7 @@
 ```sh
 cmake -S . -B build -DCMAKE_PREFIX_PATH="$QT_ROOT" \
   -DRIBBONUI_BUILD_EXAMPLES=OFF -DRIBBONUI_BUILD_STATIC_LIB=OFF \
-  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUI"
+  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/qml/RibbonUIQML"
 cmake --build build --config Release
 
 cmake -S examples/WidgetHost -B build/host -DCMAKE_PREFIX_PATH="$QT_ROOT" \
@@ -25,7 +25,7 @@ build/host/ribbon_widgethost
 ```
 
 已有动态插件时可跳过第一组命令。`--import-root` 可以在启动时覆盖插件父目录，
-该目录下应有 `RibbonUI/qmldir`。多配置生成器的可执行文件通常在 `Release` 子目录中。
+该目录下应有 `RibbonUIQML/qmldir`。多配置生成器的可执行文件通常在 `Release` 子目录中。
 
 ```sh
 build/host/ribbon_widgethost --dark --import-root "$PWD/build/qml"
@@ -38,13 +38,13 @@ build/host/ribbon_widgethost --smoke "$PWD/widget-host.png"
 
 ## 接入要点
 
-- `Ribbon::Command` 提供图标编号、文本和快捷键，`QAction` 持有实时状态并执行操作。
+- `RibbonUICore::Command` 提供图标编号、文本和快捷键，`QAction` 持有实时状态并执行操作。
   选区、文字样式和撤销状态发生变化时，编辑器会把状态同步到功能区。
 - 两个 `RibbonComboBox` 读取光标处的字体和字号。用户选定新值后，通过
   `QTextEdit` 的槽更新文字格式并将焦点交还编辑器。
 - 宿主让引擎和命令的生命周期覆盖整个视图。折叠时，QML 的 `implicitHeight`
   变化会同步到 `QQuickWidget`，把空间还给编辑器。
-- `Ribbon::Palette` 与 `RibbonTheme` 共享颜色。功能区关闭背景采样，窗口框架、
+- `RibbonUICore::Palette` 与 `RibbonTheme` 共享颜色。功能区关闭背景采样，窗口框架、
   文件对话框和状态栏由 Qt Widgets 负责。
 
 ## 主题中心

@@ -1,0 +1,12 @@
+@PACKAGE_INIT@
+include(CMakeFindDependencyMacro)
+find_dependency(Qt@QT_VERSION_MAJOR@ COMPONENTS Core Gui)
+if(@RIBBONUI_PACKAGE_WIDGETS@)
+    find_dependency(Qt@QT_VERSION_MAJOR@ COMPONENTS Widgets)
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/RibbonUITargets.cmake")
+set(RibbonUI_Core_FOUND TRUE)
+if(TARGET RibbonUI::Widget)
+    set(RibbonUI_Widget_FOUND TRUE)
+endif()
+check_required_components(RibbonUI)

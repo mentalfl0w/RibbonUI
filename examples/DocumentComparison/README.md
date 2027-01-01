@@ -9,7 +9,7 @@ Use a Qt 6 SDK with Qt Quick and Qt Widgets. Build and run both applications wit
 ```sh
 cmake -S . -B build/document-quick -DCMAKE_BUILD_TYPE=Release \
   -DRIBBONUI_BUILD_EXAMPLES=OFF \
-  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/document-quick/qml/RibbonUI"
+  -DRIBBONUI_QML_PLUGIN_DIRECTORY="$PWD/build/document-quick/qml/RibbonUIQML"
 cmake --build build/document-quick --config Release
 
 cmake -S examples/DocumentComparison -B build/document-apps -DCMAKE_BUILD_TYPE=Release \

@@ -1,5 +1,5 @@
-#include "ribboncommand.h"
-#include "ribbonstyle.h"
+#include <RibbonUICore/ribboncommand.h>
+#include <RibbonUICore/ribbonstyle.h>
 #include <QAction>
 #include <QApplication>
 #include <QCommandLineParser>
@@ -23,11 +23,11 @@
 #include <QTimer>
 #include <functional>
 
-using Ribbon::Icon;
+using RibbonUICore::Icon;
 
 static void applyPalette(QMainWindow &window, QTextEdit &editor, bool dark, const QColor &accent)
 {
-    const auto colors = Ribbon::Palette::forAccent(dark, accent);
+    const auto colors = RibbonUICore::Palette::forAccent(dark, accent);
     auto palette = window.palette();
     palette.setColor(QPalette::Window, colors.canvas);
     palette.setColor(QPalette::WindowText, colors.muted);
@@ -90,23 +90,23 @@ static void smoke(QMainWindow &window, QQuickItem *root, QTextEdit *editor, cons
             break;
         case 3:
             ok = root->property("dark").toBool() != dark
-                 && Ribbon::isDarkPalette(editor->palette()) != dark
+                 && RibbonUICore::isDarkPalette(editor->palette()) != dark
                  && click("night")
                  && QMetaObject::invokeMethod(root, "selectPage", Q_ARG(QVariant, QVariant(0)));
             break;
         case 4: {
             const QColor seed("#217346");
             ok = QMetaObject::invokeMethod(root, "applyColor", Q_ARG(QVariant, QVariant(seed)))
-                 && editor->palette().color(QPalette::Highlight) == Ribbon::Palette::forAccent(dark, seed).selection;
+                 && editor->palette().color(QPalette::Highlight) == RibbonUICore::Palette::forAccent(dark, seed).selection;
             break;
         }
         case 5:
             ok = QMetaObject::invokeMethod(root, "resetColors")
-                 && editor->palette().color(QPalette::Highlight) == Ribbon::Palette::forAccent(dark, {}).selection;
+                 && editor->palette().color(QPalette::Highlight) == RibbonUICore::Palette::forAccent(dark, {}).selection;
             break;
         case 6:
             ok = page == 0 && root->property("dark").toBool() == dark
-                 && Ribbon::isDarkPalette(editor->palette()) == dark
+                 && RibbonUICore::isDarkPalette(editor->palette()) == dark
                  && window.grab().save(path, "PNG");
             if (ok) {
                 qInfo() << "Widget host smoke passed on Qt" << qVersion() << path;
@@ -127,7 +127,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QCommandLineParser parser;
     parser.addHelpOption();
-    parser.addOption({"import-root", "Directory containing RibbonUI/qmldir.", "directory", RIBBONUI_IMPORT_ROOT});
+    parser.addOption({"import-root", "Directory containing RibbonUIQML/qmldir.", "directory", RIBBONUI_IMPORT_ROOT});
     parser.addOption({"dark", "Start in dark mode."});
     parser.addOption({"smoke", "Verify the editor and save a window capture.", "PNG"});
     parser.process(app);
@@ -171,7 +171,7 @@ int main(int argc, char **argv)
     QVariantMap commands;
     auto add = [&](const char *id, const QString &label, Icon icon, std::function<void(bool)> callback,
                    bool checkable = false, QKeySequence shortcut = {}) {
-        Ribbon::Command command(id, label, icon);
+        RibbonUICore::Command command(id, label, icon);
         command.checkable = checkable;
         command.shortcut = shortcut;
         auto *action = new QAction(&actions);

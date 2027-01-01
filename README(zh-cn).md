@@ -1,142 +1,106 @@
 # RibbonUI
 
-[RibbonUI 1.2.0 开发版说明、Qt 5 / Qt 6 兼容性与 Widgets 接入](docs/Qt-compatibility.md) · [主题中心与边框跟色](docs/Theme-center.md) · [原生 Widgets 组件表与示例](docs/NativeWidgets.md)
+RibbonUI 是一个面向 Qt 桌面应用的 Ribbon 风格 UI 组件库，提供 Qt Quick 控件和原生 Qt Widgets 控件。组件涵盖功能区、窗口框架、表单输入、进度指示、表格、通知和弹窗，支持浅色与深色主题。
 
-<div align="center">
-    <img src="lib_source/resources/imgs/icon.png" alt="Logo" style="width:40%; height:auto;">
-</div>
+[English](README.md) · [组件一览](#组件一览) · [快速接入](#快速接入) · [设计工具](docs/Designer.md) · [应用模板](#应用模板)
 
-<h1 align="center">Qt RibbonUI </h1>
+![Modern 风格下的 RibbonUI 控件，左侧为 Qt Quick，右侧为原生 Qt Widgets](pictures/ribbon-controls.png)
 
-- [RibbonUI](#ribbonui)
-  - [1. 介绍](#1-介绍)
-  - [2. 组件列表](#2-组件列表)
-  - [3. 支持平台](#3-支持平台)
-  - [4. 如何使用?](#4-如何使用)
-  - [5. 鸣谢](#5-鸣谢)
-  - [6. 与我联系](#6-与我联系)
+## 选择模块
 
-## 1. 介绍
-RibbonUI是一个参考微软Ribbon风格（即Office 2016后的风格）设计的轻量级、简约且优雅的Qt组件库，用QML写就。
+| 模块 | 接入入口 | 用途 |
+| --- | --- | --- |
+| `RibbonUIQML` | `import RibbonUIQML 1.3`，CMake `RibbonUI::QML` | Qt Quick 应用 |
+| `RibbonUIWidget` | `<RibbonUIWidget/ribbonwidgets.h>`，CMake `RibbonUI::Widget` | C++ Qt Widgets 应用，无需 Qt Quick 或 QML |
+| `RibbonUICore` | CMake `RibbonUI::Core` | 在 C++ 中使用共享的色板、尺寸、图标和命令 |
 
-***[Click to view English README](README.md)***
+## 快速接入
 
-***[点击这里观看示例程序演示视频(哔哩哔哩)](https://www.bilibili.com/video/BV1ES411P78Q/)***
+需要 CMake 3.21+、支持 C++17 的编译器和 Qt SDK。新构建使用 Qt 6.12.1 LTS。Linux CI 同时覆盖 Qt 5.15.2。SDK 模块和平台细节见 [Qt 兼容性说明](docs/Qt-compatibility.md#验证)。每套 Qt SDK 使用独立构建目录。
 
-***[点击阅读API参考文档](https://doc.ourdocs.cn/docs/)***
+```sh
+git clone --recursive https://github.com/mentalfl0w/RibbonUI.git
+cd RibbonUI
+```
 
-<div align="center">
-    <img src="pictures/demo.gif" alt="Demo" style="width:100%; height:auto;">
-</div>
-<p align="center">Qt RibbonUI Demo</p>
+### Qt Quick
 
-<div align="center">
-    <div align="center">
-        <img src="pictures/home-light-classic.png" alt="Home Light Classic" style="width:45%; height:auto;">
-        <img src="pictures/home-dark-classic.png" alt="Home Light Classic" style="width:45%; height:auto;">
-    </div>
-    <p align="center">主界面浅色/深色主题 (经典风格) </p>
-</div>
-<div align="center">
-    <div align="center">
-        <img src="pictures/home-light-modern.png" alt="Home Light Modern" style="width:45%; height:auto;">
-        <img src="pictures/home-dark-modern.png" alt="Home Light Modern" style="width:45%; height:auto;">
-    </div>
-    <p align="center">主界面浅色/深色主题 (现代风格) </p>
-</div>
+```sh
+cmake -S . -B build/quick -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/quick --config Release --target RibbonUIAPP
+```
 
-## 2. 组件列表
-目前支持***43***种组件，后续会添加更多。
-| 名称 | 介绍 | 展示图片|
-|:----:|:----:|:----:|
-| RibbonWindow | 基于framelesshelper实现的无边框窗口，支持退出确认弹窗及模糊/亚克力化背景。|![RibbonWindow](pictures/home-light-modern.png)|
-| RibbonTabBar | 支持多分组页面切换、自定义右上角工具栏、自由收放的工具栏，如同Word的。| ![RibbonTabBar](pictures/RibbonTabBar.png) |
-| RibbonTitleBar | 支持自定义背景色、自由添加工具按钮的窗口标题栏，针对Windows和macOS有不同的窗口按钮设计。| ![RibbonTitleBar](pictures/RibbonTitleBar.png) |
-| RibbonBottomBar | 支持添加自定义工具的底栏。 |![RibbonBottomBar](pictures/RibbonBottomBar.png) |
-| RibbonBlur | 为各种组件提供模糊化效果 | ![RibbonBlur](pictures/RibbonBlur.png) |
-| RibbonButton | 支持有/无背景的纯文字/纯图标/图标加文字的按钮，支持鼠标覆盖显示提示信息 | ![RibbonButton](pictures/RibbonButton.png) |
-| RibbonPushButton | 支持弹出菜单的大图标按钮，可以使用内置图标库或用户自选图片 | ![RibbonPushButton](pictures/RibbonPushButton.png) |
-| RibbonSlider | 支持水平或垂直放置的滑动控制条 | ![RibbonSlider](pictures/RibbonSlider.png) |
-| RibbonIcon | 图标组件，内置图标数百个来自微软的精美图标 | ![RibbonIcon](pictures/RibbonIcon.png) |
-| RibbonText | 文字组件，可以允许/禁止选中文字或复制 | ![RibbonText](pictures/RibbonText.png) |
-| RibbonCheckBox | 选择框组件，可自定义是否显示文字、文字显示位置（左/右） | ![RibbonCheckBox](pictures/RibbonCheckBox.png) |
-| RibbonSwitchButton | 开关按钮，支持自定义背景颜色、是否显示提示文字或按钮文字，可自由调整文字显示位置（左/右） | ![RibbonSwitchButton](pictures/RibbonSwitchButton.png) |
-| RibbonTheme | 主题支持浅色、深色、跟随系统三种模式 | ![RibbonTheme](pictures/RibbonTheme.png) |
-| RibbonMenu | 菜单组件，支持二元选择及子菜单 | ![RibbonMenu](pictures/RibbonMenu.png) |
-| RibbonPopup | 自动居中的弹出式窗口 | ![RibbonPopup](pictures/RibbonPopup.png) |
-| RibbonPopDialog | 支持二元或三元选择的弹出式窗口 | ![RibbonPopDialog](pictures/RibbonPopDialog.png) |
-| RibbonLineEdit | 支持设置图标和一键清除的单行文本输入控件 | ![RibbonLineEdit](pictures/RibbonLineEdit.png) |
-| RibbonTextEdit | 支持设置图标和一键清除的多行文本输入控件，可随文本输入自动换行/滚动 | ![RibbonTextEdit](pictures/RibbonTextEdit.png) |
-| RibbonTextEdit | 支持设置图标和一键清除的多行文本输入控件，可随文本输入自动换行/滚动 | ![RibbonTextEdit](pictures/RibbonTextEdit.png) |
-| RibbonComboBox | 支持设置图标的下拉菜单选择控件，菜单支持用户输入添加 | ![RibbonComboBox](pictures/RibbonComboBox.png) |
-| RibbonSpinBox | 支持设置图标的旋钮控件 | ![RibbonSpinBox](pictures/RibbonSpinBox.png) |
-| RibbonSpinBox | 支持设置图标的旋钮控件 | ![RibbonSpinBox](pictures/RibbonSpinBox.png) |
-| RibbonView | 与TabBar和BottomBar搭配使用的界面容器组件，两组件模糊化的背景依赖它 | ![RibbonView](pictures/RibbonView.png) |
-| RibbonPaperView | 类似Word中纸张的组件 | ![RibbonPaperView](pictures/RibbonPaperView.png) |
+运行 `build/quick/app/release` 下的 `RibbonUI-APP`，也可以在 Qt Creator 里构建和运行同一目标。
 
-其他组件的介绍会陆续更新。
+在 QML 场景中使用控件：
 
-## 3. 支持平台
-目前是基于Qt 6 设计的，但同样兼容Qt 5(***只支持 Qt 5.15.2***)。
-+ Windows: Windows 7+.(X86/AMD64)
-+ macOS: MacOS X 10.13 - 10.15, macOS 11+.(AMD64, aarch64)
-+ Linux: Ubuntu 18.04+ (X86/AMD64)
+```qml
+import QtQuick 2.15
+import RibbonUIQML 1.3
 
-## 4. 如何使用?
-+ 安装前准备
-  
-  安装Qt 6，推荐通过官方在线安装器安装**Qt 6.12.1 LTS 版本**，**通过brew等方式安装可能会出现问题**。**Qt Quick相关模块**和**qt5compat qtshadertools qtimageformats**组件是必要的。
+Item {
+    width: 320
+    height: 160
 
-+ 编译例程和库
-  - 下载仓库并进入
-    ```shell
-    git clone https://github.com/mentalfl0w/RibbonUI.git --recursive
-    cd RibbonUI
-    ```
-  - 创建并进入build文件夹
-    ```shell
-    mkdir build
-    cd build
-    ```
-  - 编译
-    ```shell
-    # 如果想进行Debug编译, 请配置 -DCMAKE_BUILD_TYPE=Debug和--config Debug参数
-    # 如果想编译静态库, 请在cmake参数中加入-DRIBBONUI_BUILD_STATIC_LIB=ON
-    cmake -DCMAKE_MESSAGE_LOG_LEVEL=STATUS -DCMAKE_PREFIX_PATH=/Users/runner/work/RibbonUI/Qt/6.12.1/macos -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -GNinja ..
-    # -DCMAKE_PREFIX_PATH={你的Qt安装目录}
-    cmake --build . --target all --config Release --parallel
-    ```
-  - 运行或部署
+    RibbonButton {
+        anchors.centerIn: parent
+        text: qsTr("Save")
+        iconSource: RibbonIcons.Save
+    }
+}
+```
 
-    ***在其它系统中，编译过后生成的应用可以直接运行，但在Windows上需要先使用Qt的`bin`目录下的`windeployqt.exe`部署相关必需库后才可以不通过`Qt Creator`而直接在编译目录下双击可执行文件运行。***
-    
-    ```powershell
-    #build文件夹下
-    cd app\release
-    C:\Qt\6.12.1\mingw_64\bin\windeployqt.exe --qmldir C:\Qt\6.12.1\mingw_64\qml .\RibbonUI-APP.exe
-    #指定"--qmldir"参数是必须的
-    ```
-+ 在其他项目中使用RibbonUI
-  - 遵循***编译例程和库***的下载仓库和进入build目录步骤
-  - 在CMakeLists.txt中加入以下语句
-    ```camke
-    add_subdirectory(RibbonUI) # RibbonUI在你文件系统中的相对路径
-    ```
-  - 编译
-    ```shell
-    # 如果想进行Debug编译, 请配置 -DCMAKE_BUILD_TYPE=Debug和--config Debug参数
-    # 如果想编译静态库, 请在cmake参数中加入-DRIBBONUI_BUILD_STATIC_LIB=ON
-    cmake -DCMAKE_MESSAGE_LOG_LEVEL=STATUS -DCMAKE_PREFIX_PATH=/Users/runner/work/RibbonUI/Qt/6.12.1/macos -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DRIBBONUI_BUILD_EXAMPLES=OFF -GNinja ..
-    # -DCMAKE_PREFIX_PATH={你的Qt安装目录}
-    cmake --build . --target all --config Release --parallel
-    ```
+接入已有 CMake 工程：
 
-## 5. 鸣谢
-+ 感谢[@wangwenx190](https://github.com/wangwenx190)的[framelesshelper](https://github.com/wangwenx190/framelesshelper)让RibbonWindow能实现无边框。
-+ [@Microsoft](https://github.com/microsoft)的[fluentui-system-icons](https://github.com/microsoft/fluentui-system-icons)提供的漂亮图标库.
-+ 感谢[@zhuzichu520](https://github.com/zhuzichu520)的[FluentUI](https://github.com/zhuzichu520/FluentUI) 为我提供的灵感和参考。
+```cmake
+set(RIBBONUI_BUILD_EXAMPLES OFF)
+add_subdirectory(path/to/RibbonUI)
+target_link_libraries(myapp PRIVATE RibbonUI::QML)
+```
 
-## 6. 与我联系
-+ Email: mentalflow@ourdocs.cn
-+ Blog: [菜鸟技术猿的折腾史.](https://blog.ourdocs.cn)
-+ ***欢迎发起PR或Issues，我会在空余时间尽快完善功能或修复bug，希望能一起让RibbonUI变得更好，尽情享受吧🎉！***
+动态模块的导入路径需指向包含 `RibbonUIQML` 的上级目录，默认是 `<build>/qml`。使用 `RibbonWindow` 时，启动顺序及 QWindowKit 注册见 [应用入口](apps/RibbonUIAPP/qml/source/example.cpp)。
+
+### 原生 Qt Widgets
+
+```sh
+cmake -S . -B build/widgets -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release \
+  -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_BUILD_WIDGET_APP=ON
+cmake --build build/widgets --config Release --target RibbonUIAPPWidgets
+```
+
+运行 `build/widgets/app/release` 下的 `RibbonUI-APP-Widgets`。在已有 CMake 工程中接入：
+
+```cmake
+set(RIBBONUI_BUILD_QUICK OFF)
+set(RIBBONUI_BUILD_WIDGETS ON)
+add_subdirectory(path/to/RibbonUI)
+target_link_libraries(myapp PRIVATE RibbonUI::Widget)
+```
+
+包含 `<RibbonUIWidget/ribbonwidgets.h>` 后，使用 `RibbonUIWidget` 命名空间。[原生 Widgets 指南](docs/NativeWidgets.md) 有完整的 Ribbon 窗口示例和组件映射。[NativeWidgets 示例](examples/NativeWidgets) 可作为独立的 CMake 下游工程构建。
+
+## 组件一览
+
+| 类别 | 常用组件 |
+| --- | --- |
+| 窗口与功能区 | `RibbonWindow`、`RibbonTabBar`、`RibbonTabPage`、`RibbonTabGroup`、`RibbonBottomBar` |
+| 基础控件与输入 | `RibbonButton`、`RibbonPushButton`、`RibbonSlider`、`RibbonLineEdit`、`RibbonComboBox`、`RibbonSpinBox` 以及颜色、日期选择器 |
+| 进度与数据 | `RibbonProgressBar`、`RibbonProgressRing`、`RibbonPageIndicator`、`RibbonTableView` |
+| 反馈与浮层 | `RibbonMenu`、`RibbonPopupDialog`、`RibbonMessageBar`、`RibbonMessageListView` |
+| 外观 | [主题、强调色与窗口边框](docs/Theme-center.md) |
+
+## 文档与设计工具
+
+- **1.3.0 开发版**的接入、迁移和原生组件用法见 [Qt 兼容性与迁移指南](docs/Qt-compatibility.md)和 [原生 Widgets 指南](docs/NativeWidgets.md)。
+- [RibbonDocs](https://github.com/mentalfl0w/RibbonDocs) 维护[在线文档](https://doc.ourdocs.cn/docs/)的源码。1.3 文档提供中英文接入指南、组件映射、设计预览、主题和迁移说明。
+- 两套交互预览均覆盖 Basic、Input、Progress、Indicator、Views、Others 六页。Qt Quick 在 Qt Creator 中运行预览项目，Widgets 在 Qt Designer 中使用 **表单 → 预览**。[构建并打开预览](docs/Designer.md)
+
+## 应用模板
+
+[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) 提供 1.3 的 Qt Quick 与原生 Qt Widgets 应用起点。配置新版模板时，将 `RIBBON_TEMPLATE_BACKEND` 设为 `QML` 或 `Widgets`。开发期间可通过 `RIBBONUI_CHECKOUT` 指定本地 RibbonUI 1.3 源码。[模板迁移清单](docs/Qt-compatibility.md#ribbontemplate-迁移)
+
+## 许可与鸣谢
+
+RibbonUI 采用 [GNU GPL v3](LICENSE)。项目使用 [QWindowKit](https://github.com/stdware/qwindowkit) 和 [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons)。感谢 [FramelessHelper](https://github.com/wangwenx190/framelesshelper) 对早期窗口实现的支持，以及 [FluentUI](https://github.com/zhuzichu520/FluentUI) 提供的灵感。
+
+[演示视频](https://www.bilibili.com/video/BV1ES411P78Q/) · [问题反馈](https://github.com/mentalfl0w/RibbonUI/issues) · [作者博客](https://blog.ourdocs.cn) · [邮件](mailto:mentalflow@ourdocs.cn)

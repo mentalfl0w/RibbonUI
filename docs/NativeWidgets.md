@@ -1,6 +1,6 @@
 # 原生 Widgets
 
-使用 `RibbonUI::Widgets` 构建 C++17 桌面程序。目标只链接 RibbonUI::Core 和 Qt Widgets 及其传递依赖。字体和启动图标由资源文件打包。原有的 [WidgetHost](../examples/WidgetHost) 仍可用于嵌入 Quick。
+使用 `RibbonUI::Widget` 构建 C++17 桌面程序。目标只链接 RibbonUI::Core 和 Qt Widgets 及其传递依赖。字体和启动图标由资源文件打包。原有的 [WidgetHost](../examples/WidgetHost) 仍可用于嵌入 Quick。
 
 ## 运行文档示例
 
@@ -17,31 +17,31 @@ cmake --build build/document --config Release
 set(RIBBONUI_BUILD_QUICK OFF)
 set(RIBBONUI_BUILD_WIDGETS ON)
 add_subdirectory(path/to/RibbonUI)
-target_link_libraries(myapp PRIVATE RibbonUI::Widgets)
+target_link_libraries(myapp PRIVATE RibbonUI::Widget)
 ```
 
 如需在同一项目中同时构建 QML 模块，保留 `RIBBONUI_BUILD_QUICK=ON` 并初始化子模块。Quick 的窗口由 QWindowKit 管理，原生窗口使用 QWidget 和 QWindow 的系统拖动与缩放接口。
 
 ```cpp
-#include <ribbonwidgets.h>
+#include <RibbonUIWidget/ribbonwidgets.h>
 #include <QApplication>
 
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    Ribbon::RibbonWindow window;
-    auto *tabs = new Ribbon::RibbonTabBar;
-    auto *page = new Ribbon::RibbonTabPage;
+    RibbonUIWidget::RibbonWindow window;
+    auto *tabs = new RibbonUIWidget::RibbonTabBar;
+    auto *page = new RibbonUIWidget::RibbonTabPage;
     page->setTitle(QObject::tr("Home"));
-    auto *group = new Ribbon::RibbonTabGroup;
+    auto *group = new RibbonUIWidget::RibbonTabGroup;
     group->setText(QObject::tr("Color"));
-    group->contentLayout()->addWidget(new Ribbon::RibbonSwatchColorPicker);
+    group->contentLayout()->addWidget(new RibbonUIWidget::RibbonSwatchColorPicker);
     page->addGroup(group);
     tabs->addPage(page);
     window.setTabBar(tabs);
-    window.setView(new Ribbon::RibbonPaperView);
-    window.setBottomBar(new Ribbon::RibbonBottomBar);
-    Ribbon::setWidgetTheme(&window, false, true);
+    window.setView(new RibbonUIWidget::RibbonPaperView);
+    window.setBottomBar(new RibbonUIWidget::RibbonBottomBar);
+    RibbonUIWidget::setWidgetTheme(&window, false, true);
     window.show();
     return app.exec();
 }
@@ -53,7 +53,7 @@ int main(int argc, char **argv)
 
 以下 59 个类型均与 QML 文件同名，位于 C++ 命名空间 `Ribbon`。引入 `ribbonwidgets.h` 或对应的独立头文件。带界面的类型继承 QWidget 或其子类，属性容器、引导步骤、表格委托与阴影分别使用对应的原生 Qt 基类。
 
-### [窗口、功能区和后台导航](../widgets/include/ribbonshell.h)
+### [窗口、功能区和后台导航](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonshell.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -70,7 +70,7 @@ int main(int argc, char **argv)
 | `RibbonBackStageMenuItem` | `QAbstractButton` |
 | `RibbonBackStageView` | `QWidget` |
 
-### [按钮、菜单、输入和滚动](../widgets/include/ribboninputs.h)
+### [按钮、菜单、输入和滚动](../src/RibbonUIWidget/include/RibbonUIWidget/ribboninputs.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
 | `RibbonScrollBar` | `QScrollBar` |
 | `RibbonScrollIndicator` | `QWidget` |
 
-### [选择与单行编辑](../widgets/include/ribboncontrols.h)
+### [选择与单行编辑](../src/RibbonUIWidget/include/RibbonUIWidget/ribboncontrols.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
 | `RibbonSwitchButton` | `QCheckBox` |
 | `RibbonLineEdit` | `QLineEdit` |
 
-### [数字、颜色和日期](../widgets/include/ribbonpickers.h)
+### [数字、颜色和日期](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonpickers.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -104,7 +104,7 @@ int main(int argc, char **argv)
 | `RibbonColorPicker` | `QWidget` |
 | `RibbonDatePicker` | `QWidget` |
 
-### [消息、弹窗、提示、引导和启动屏](../widgets/include/ribbonoverlays.h)
+### [消息、弹窗、提示、引导和启动屏](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonoverlays.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
 | `RibbonSplashScreenContent` | `QWidget` |
 | `RibbonSplashScreen` | `QWidget` |
 
-### [文本、图标、形状和效果](../widgets/include/ribbonvisuals.h)
+### [文本、图标、形状和效果](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonvisuals.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -133,13 +133,13 @@ int main(int argc, char **argv)
 | `RibbonBlur` | `RibbonRectangle` |
 | `RibbonShadow` | `QGraphicsDropShadowEffect` |
 
-### [纸张视图](../widgets/include/ribbonpaper.h)
+### [纸张视图](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonpaper.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
 | `RibbonPaperView` | `RibbonView` |
 
-### [进度、等待和分页](../widgets/include/ribbonprogress.h)
+### [进度、等待和分页](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonprogress.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -149,14 +149,14 @@ int main(int argc, char **argv)
 | `RibbonProgressRing` | `RibbonProgressBar` |
 | `RibbonPageIndicator` | `QWidget` |
 
-### [表格与委托](../widgets/include/ribbontable.h)
+### [表格与委托](../src/RibbonUIWidget/include/RibbonUIWidget/ribbontable.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
 | `RibbonDelegateChoice` | `QStyledItemDelegate` |
 | `RibbonTableView` | `QTableView` |
 
-### [主题](../widgets/include/ribbonwidgettheme.h)
+### [主题](../src/RibbonUIWidget/include/RibbonUIWidget/ribbonwidgettheme.h)
 
 | 组件 | C++ 基类 |
 | --- | --- |
@@ -185,8 +185,8 @@ ctest --test-dir build/native -C Release --output-on-failure
 用同一 Qt 版本、缩放、字体和显示服务器运行下列命令，分别生成两组浅色和深色截图。Linux 无显示器时可使用 Xvfb 和 OpenGL。QML 端需先构建共享插件。
 
 ```sh
-build/native/widgets/ribbon_native_gallery
-"$QT_ROOT/bin/qmltestrunner" -import "$PWD/build/qml" -input tests/visualchecks/tst_widgets.qml
+build/native/tests/widget/ribbon_native_gallery
+"$QT_ROOT/bin/qmltestrunner" -import "$PWD/build/qml" -input tests/parity/tst_widgets.qml
 ```
 
 输出文件为 `widgets-controls-{light,dark}.png` 与 `qml-controls-{light,dark}.png`。参考场景比较正常状态的选择器、表格、图标、圆角、进度、输入与分页。字形栅格化、阴影、圆角抗锯齿、系统菜单与日期弹层仍可能存在差异。窗口边框的单独检查见 [Qt 兼容性说明](Qt-compatibility.md)。

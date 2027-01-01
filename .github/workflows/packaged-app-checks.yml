@@ -1,0 +1,79 @@
+name: Packaged RibbonUIAPP startup
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/ribbonui-1.3.0']
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: '6.12.1'
+  CMAKE_BUILD_PARALLEL_LEVEL: '3'
+
+jobs:
+  package:
+    name: ${{ matrix.os }} / ${{ matrix.backend }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-latest]
+        backend: [qml, widgets]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install Qt for Windows
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
+          py7zrversion: '==1.1.5'
+          modules: ${{ matrix.backend == 'qml' && 'qt5compat qtshadertools qtimageformats' || '' }}
+      - name: Install Qt for macOS
+        if: runner.os == 'macOS'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: clang_64
+          aqtversion: '==3.3.0'
+          modules: ${{ matrix.backend == 'qml' && 'qt5compat qtshadertools qtimageformats' || '' }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: seanmiddleditch/gha-setup-ninja@v4
+        with:
+          version: 1.10.2
+      - name: Build the selected RibbonUIAPP
+        shell: bash
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          if [[ "$BACKEND" == qml ]]; then
+            flags=(-DRIBBONUI_BUILD_QUICK=ON -DRIBBONUI_BUILD_EXAMPLES=ON)
+            target=RibbonUIAPP
+          else
+            flags=(-DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_BUILD_WIDGET_APP=ON)
+            target=RibbonUIAPPWidgets
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DBUILD_TESTING=OFF "${flags[@]}"
+          cmake --build build --target "$target"
+      - name: Package and launch on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-windows-package.ps1 -Backend '${{ matrix.backend }}' -QtVersion $env:QT_VERSION
+      - name: Package and launch on macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/check-macos-package.sh '${{ matrix.backend }}' "$QT_VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}-${{ matrix.backend }}-Qt${{ env.QT_VERSION }}
+          path: dist/
+          if-no-files-found: error

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import RibbonUI 1.1
+import RibbonUIQML 1.3
 
 RibbonWindow {
     id: window

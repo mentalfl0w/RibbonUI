@@ -58,18 +58,21 @@ jobs:
             cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
               -DQT_DIR="$QT_ROOT_DIR/lib/cmake/Qt${QT_VERSION%%.*}" "$@"
           }
-          configure -S . -B build -DRIBBONUI_QML_PLUGIN_DIRECTORY="$IMPORT_ROOT/RibbonUI" \
-            -DRIBBONUI_BUILD_STATIC_LIB=OFF -DRIBBONUI_BUILD_EXAMPLES=ON
+          configure -S . -B build -DRIBBONUI_QML_PLUGIN_DIRECTORY="$IMPORT_ROOT/RibbonUIQML" \
+            -DRIBBONUI_BUILD_STATIC_LIB=OFF -DRIBBONUI_BUILD_EXAMPLES=ON \
+            -DRIBBONUI_BUILD_QML_DESIGN_PREVIEW=ON
           cmake --build build
+          ctest --test-dir build -R ribbon_qml_design_preview --no-tests=error --output-on-failure
           test -x build/app/release/RibbonUI-APP
-          test -f "$IMPORT_ROOT/RibbonUI/qmldir"
-          configure -S core -B build/corechecks -DBUILD_TESTING=ON
+          test -f "$IMPORT_ROOT/RibbonUIQML/qmldir"
+          configure -S . -B build/corechecks -DRIBBONUI_BUILD_QUICK=OFF -DBUILD_TESTING=ON
           cmake --build build/corechecks
           ctest --test-dir build/corechecks --no-tests=error --output-on-failure
-          configure -S . -B build/native -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_WIDGET_TESTS=ON
+          configure -S . -B build/native -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_WIDGET_TESTS=ON \
+            -DRIBBONUI_BUILD_DESIGNER=ON
           cmake --build build/native
           ctest --test-dir build/native --no-tests=error --output-on-failure
-          for src in tests/renderchecks tests/widgetchecks examples/WidgetHost; do
+          for src in tests/qml/renderchecks tests/qml/widgetchecks examples/WidgetHost; do
             configure -S "$src" -B "build/${src##*/}" -DRIBBONUI_IMPORT_ROOT="$IMPORT_ROOT"
             cmake --build "build/${src##*/}"
           done
@@ -82,13 +85,13 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           QT_SCALE_FACTOR: '1'
         run: |
-          export LD_LIBRARY_PATH="$IMPORT_ROOT/RibbonUI:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
+          export LD_LIBRARY_PATH="$IMPORT_ROOT/RibbonUIQML:$QT_ROOT_DIR/lib:${LD_LIBRARY_PATH:-}"
           export QT_PLUGIN_PATH="$QT_ROOT_DIR/plugins"
           export QML_IMPORT_PATH="$IMPORT_ROOT:$QT_ROOT_DIR/qml"
           export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
           xvfb-run -a -s '-screen 0 1600x1000x24' bash -eu <<'CHECKS'
           run_qml() {
-            "$QT_ROOT_DIR/bin/qmltestrunner" -import "$IMPORT_ROOT" -input "tests/$1"
+            "$QT_ROOT_DIR/bin/qmltestrunner" -import "$IMPORT_ROOT" -input "tests/qml/$1"
           }
           QT_QUICK_BACKEND=software run_qml controlchecks
           if [[ "$QT_VERSION" == 6.* ]]; then

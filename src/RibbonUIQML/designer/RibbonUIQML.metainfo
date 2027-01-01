@@ -1,0 +1,13 @@
+MetaInfo {
+    Type {
+        name: "RibbonUIQML.RibbonButton"
+
+        ItemLibraryEntry {
+            name: "Ribbon Button"
+            category: "RibbonUIQML"
+            version: "1.3"
+            requiredImport: "RibbonUIQML"
+            Property { name: "text"; type: "binding"; value: "qsTr(\"Ribbon Button\")" }
+        }
+    }
+}

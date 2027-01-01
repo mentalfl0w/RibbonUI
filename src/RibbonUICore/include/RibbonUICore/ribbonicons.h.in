@@ -1,0 +1,16 @@
+#ifndef RIBBONICONS_H
+#define RIBBONICONS_H
+
+#include <QtGlobal>
+
+// Generated from the shared RibbonUICore icon tables.
+// Some names exist in one face only. Never infer the filled glyph by subtracting 1.
+namespace RibbonUICore {
+enum class Icon : quint16 { NoIcon = 0,@icons_Regular@};
+enum class FilledIcon : quint16 { NoIcon = 0,@icons_Filled@};
+
+constexpr quint16 codepoint(Icon icon) noexcept { return static_cast<quint16>(icon); }
+constexpr quint16 codepoint(FilledIcon icon) noexcept { return static_cast<quint16>(icon); }
+} // namespace RibbonUICore
+
+#endif // RIBBONICONS_H

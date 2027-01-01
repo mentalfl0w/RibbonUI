@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>RibbonDesignerPreview</class>
+ <widget class="QWidget" name="RibbonDesignerPreview">
+  <property name="geometry">
+   <rect><x>0</x><y>0</y><width>1200</width><height>610</height></rect>
+  </property>
+  <property name="windowTitle"><string>RibbonUIWidget Designer Preview</string></property>
+  <property name="ribbonModern" stdset="0"><bool>true</bool></property>
+  <property name="ribbonDark" stdset="0"><bool>false</bool></property>
+  <layout class="QVBoxLayout" name="layout">
+   <item>
+    <widget class="RibbonUIWidget::RibbonTabBar" name="ribbon">
+     <property name="showSettingsBtn"><bool>false</bool></property>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="basic">
+      <property name="title"><string>Basic</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Basic</enum></property>
+     </widget>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="input">
+      <property name="title"><string>Input</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Input</enum></property>
+     </widget>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="progress">
+      <property name="title"><string>Progress</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Progress</enum></property>
+     </widget>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="indicator">
+      <property name="title"><string>Indicator</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Indicator</enum></property>
+     </widget>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="views">
+      <property name="title"><string>Views</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Views</enum></property>
+     </widget>
+     <widget class="RibbonUIWidget::RibbonGalleryPage" name="others">
+      <property name="title"><string>Others</string></property>
+      <property name="section"><enum>RibbonUIWidget::RibbonGalleryPage::Others</enum></property>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="RibbonUIWidget::RibbonMessageBarGroup" name="galleryNotifications"/>
+   </item>
+   <item>
+    <spacer name="contentArea">
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+     <property name="sizeHint" stdset="0"><size><width>0</width><height>0</height></size></property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>RibbonUIWidget::RibbonTabBar</class><extends>QWidget</extends>
+   <header location="global">RibbonUIWidget/ribbonwidgets.h</header>
+   <addpagemethod>addPageWidget</addpagemethod><container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>RibbonUIWidget::RibbonGalleryPage</class><extends>RibbonUIWidget::RibbonTabPage</extends>
+   <header location="global">gallerypage.h</header>
+  </customwidget>
+  <customwidget>
+   <class>RibbonUIWidget::RibbonMessageBarGroup</class><extends>QWidget</extends>
+   <header location="global">RibbonUIWidget/ribbonwidgets.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

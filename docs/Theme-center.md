@@ -25,7 +25,7 @@
 
 开关的 `grabberCheckedColor` 和 `grabberUncheckedColor` 可以单独设置。半透明轨道默认与当前功能区底色合成。若开关放在其他表面，可将 `contrastBaseColor` 绑定到承载它的实色背景。显式指定 `grabberTextCheckedColor` 或 `grabberTextUncheckedColor` 可覆盖相应状态的自动选色。外部标签仍使用 `textColor`。
 
-其他控件可调用 QML 的 `RibbonTheme.contrastingText(fill, surface)` 或 C++ 的 `Ribbon::Palette::contrastingText(fill, surface)`。省略 surface 时默认按白底合成，不透明底色可直接传一个参数。
+其他控件可调用 QML 的 `RibbonTheme.contrastingText(fill, surface)` 或 C++ 的 `RibbonUICore::Palette::contrastingText(fill, surface)`。省略 surface 时默认按白底合成，不透明底色可直接传一个参数。
 
 ## 在其他项目中使用
 
@@ -33,7 +33,7 @@ Qt 5.15 和 Qt 6 均可直接嵌入主题编辑器。为便于窄窗口换行，
 
 ```qml
 import QtQuick 2.15
-import RibbonUI 1.1
+import RibbonUIQML 1.3
 
 RibbonThemeCenter {
     width: parent.width
@@ -50,7 +50,7 @@ RibbonTheme.resetColors()  // 退回原色模式
 
 - 保存时监听 `configurationChanged`，同时保存 `customAccent`、`accentColor` 和 `borderFollowsAccent`，也可用空字符串表示原色。组件库本身不写设置。恢复时先设置颜色，再设置边框跟随选项。
 - `palette` 表示当前模式。局部明暗覆盖使用 `lightPalette` 和 `darkPalette`。自定义色变更时两个对象一起更新，引用保持有效。多引擎宿主用各自的单例。
-- C++ 使用 `Ribbon::Palette::forAccent(dark, seed, followBorder)`，传入无效的 `QColor{}` 读取原色。颜色表在 `core/include/ribbonstyle.h`。结构已扩展，需同时重编库、插件和使用该头文件的宿主。
+- C++ 使用 `RibbonUICore::Palette::forAccent(dark, seed, followBorder)`，传入无效的 `QColor{}` 读取原色。颜色表在 `core/include/ribbonstyle.h`。结构已扩展，需同时重编库、插件和使用该头文件的宿主。
 - [Qt Widgets 示例](../examples/WidgetHost/README.md) 的原生编辑器与功能区共用同一套颜色。宿主自行决定是否跨会话保存。
 
 ## 模糊效果

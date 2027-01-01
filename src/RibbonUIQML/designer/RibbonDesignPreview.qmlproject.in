@@ -1,0 +1,10 @@
+import QmlProject 1.1
+
+Project {
+    mainFile: "RibbonGalleryPreview.qml"
+    mainUiFile: "RibbonGalleryPreviewForm.ui.qml"
+    importPaths: ["@preview_import_root@"]
+    QmlFiles {
+        directory: "."
+    }
+}

@@ -1,142 +1,106 @@
 # RibbonUI
 
-[RibbonUI 1.2.0 development notes for Qt 5, Qt 6 and Widgets (中文)](docs/Qt-compatibility.md) · [Theme center (中文)](docs/Theme-center.md) · [Native Widgets (中文)](docs/NativeWidgets.md)
+A Microsoft Ribbon–inspired UI library for Qt desktop applications, with Qt Quick controls and native Qt Widgets. It includes a ribbon and window shell, form inputs, progress indicators, tables, notifications, dialogs, and light and dark themes.
 
-<div align="center">
-    <img src="lib_source/resources/imgs/icon.png" alt="Logo" style="width:40%; height:auto;">
-</div>
-<h1 align="center">Qt RibbonUI</h1>
+[简体中文](README%28zh-cn%29.md) · [Component guide](#components) · [Integration](#quick-start) · [Design tools](docs/Designer.md) · [Project template](#project-template)
 
-- [RibbonUI](#ribbonui)
-  - [1. Introduction](#1-introduction)
-  - [2. Included Components](#2-included-components)
-  - [3. Supported platforms](#3-supported-platforms)
-  - [4. How to use it?](#4-how-to-use-it)
-  - [5. Acknowledgement](#5-acknowledgement)
-  - [6. Get in touch with me](#6-get-in-touch-with-me)
+![RibbonUI controls in Modern style, Qt Quick on the left and native Qt Widgets on the right](pictures/ribbon-controls.png)
 
+## Choose a module
 
+| Module | Entry point | Use it for |
+| --- | --- | --- |
+| `RibbonUIQML` | `import RibbonUIQML 1.3`, CMake `RibbonUI::QML` | Qt Quick applications |
+| `RibbonUIWidget` | `<RibbonUIWidget/ribbonwidgets.h>`, CMake `RibbonUI::Widget` | C++ Qt Widgets applications, with no Qt Quick or QML dependency |
+| `RibbonUICore` | CMake `RibbonUI::Core` | Shared palette, metrics, icons, and commands for C++ applications |
 
-## 1. Introduction
-RibbonUI is a lightweight, minimalist and elegant Qt component library written in QML and designed with reference to the Microsoft Ribbon style. 
+## Quick start
 
-***[点击查看中文文档](README(zh-cn).md)***
+Build requirements are CMake 3.21+, a C++17 compiler, and a Qt SDK. Use Qt 6.12.1 LTS for new builds. Linux CI also covers Qt 5.15.2. See the [Qt compatibility guide](docs/Qt-compatibility.md#验证) for SDK modules and platform details. Use a separate build directory for each Qt SDK.
 
-***[Click here to watch demo video(Bilibili)](https://www.bilibili.com/video/BV1ES411P78Q/)***
+```sh
+git clone --recursive https://github.com/mentalfl0w/RibbonUI.git
+cd RibbonUI
+```
 
-***[Click here to read the API documents](https://doc.ourdocs.cn/docs/)***
+### Qt Quick
 
-<div align="center">
-    <img src="pictures/demo.gif" alt="Demo" style="width:100%; height:auto;">
-</div>
-<p align="center">Qt RibbonUI Demo</p>
+```sh
+cmake -S . -B build/quick -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/quick --config Release --target RibbonUIAPP
+```
 
-<div align="center">
-    <div align="center">
-        <img src="pictures/home-light-classic.png" alt="Home Light Classic" style="width:45%; height:auto;">
-        <img src="pictures/home-dark-classic.png" alt="Home Light Classic" style="width:45%; height:auto;">
-    </div>
-    <p align="center">Home Light/Dark Theme (Classic Style) </p>
-</div>
-<div align="center">
-    <div align="center">
-        <img src="pictures/home-light-modern.png" alt="Home Light Modern" style="width:45%; height:auto;">
-        <img src="pictures/home-dark-modern.png" alt="Home Light Modern" style="width:45%; height:auto;">
-    </div>
-    <p align="center">Home Light/Dark Theme (Modern Style) </p>
-</div>
+Run `RibbonUI-APP` from `build/quick/app/release`. Qt Creator can build and run the same target.
 
-## 2. Included Components
-Currently supports ***43*** components, more will be added later.
-| Components | Introduction | Demo Picture|
-|:----:|:----:|:----:|
-| RibbonWindow | A Window component that relies on framelesshelper to support exit confirmation popups and blur style backgrounds. |![RibbonWindow](pictures/home-light-modern.png)|
-| RibbonTabBar | A toolbar with support for page switching and retracting, and support for placing customized buttons in the upper right corner, just like Microsoft Word's. | ![RibbonTabBar](pictures/RibbonTabBar.png) |
-| RibbonTitleBar | A window title bar that supports custom colors and the free addition of secondary buttons, with different designs for Windows and macOS. | ![RibbonTitleBar](pictures/RibbonTitleBar.png) |
-| RibbonBottomBar | A bottom bar that supports adding custom tools. |![RibbonBottomBar](pictures/RibbonBottomBar.png) |
-| RibbonBlur | Provides blurring effects for various components | ![RibbonBlur](pictures/RibbonBlur.png) |
-| RibbonButton | A button that supports plain text/plain icons/icons and text with/without backgrounds, with mouse overlay support for displaying alert messages | ![RibbonButton](pictures/RibbonButton.png) |
-| RibbonPushButton | A large icon button that supports pop-up menus, either using the built-in icon library or a user-selected image | ![RibbonPushButton](pictures/RibbonPushButton.png) |
-| RibbonSlider | Support for horizontally or vertically placed slider | ![RibbonSlider](pictures/RibbonSlider.png) |
-| RibbonIcon | Icon component, built-in hundreds of beautiful icons from Microsoft | ![RibbonIcon](pictures/RibbonIcon.png) |
-| RibbonText | Text component that allows/disallows selection of text or copying | ![RibbonText](pictures/RibbonText.png) |
-| RibbonCheckBox | Checkbox component, customizable whether to display text, where to display text (left/right) | ![RibbonCheckBox](pictures/RibbonCheckBox.png) |
-| RibbonSwitchButton | Switch button, support for customizing the background color, whether to display the prompt text or button text, free to adjust the text display position (left/right) | ![RibbonSwitchButton](pictures/RibbonSwitchButton.png) |
-| RibbonTheme | Theme support light color, dark color, follow system three modes | ![RibbonTheme](pictures/RibbonTheme.png) |
-| RibbonMenu | Menu component with binary selection and submenu support | ![RibbonMenu](pictures/RibbonMenu.png) |
-| RibbonPopup | Auto-centered pop-ups | ![RibbonPopup](pictures/RibbonPopup.png) |
-| RibbonPopDialog | Popups supporting binary or ternary selection | ![RibbonPopDialog](pictures/RibbonPopDialog.png) |
-| RibbonLineEdit | Single-line text input control with support for icons and one-click clearing | ![RibbonLineEdit](pictures/RibbonLineEdit.png) |
-| RibbonTextEdit | Multi-line text input control with support for icons and one-click clearing, automatic line feed/scrolling as text is entered | ![RibbonTextEdit](pictures/RibbonTextEdit.png) |
-| RibbonComboBox | Supports drop-down menu selection controls with icons, and menus can be added with user input. | ![RibbonComboBox](pictures/RibbonComboBox.png) |
-| RibbonSpinBox | SpinBox with support for setting icons | ![RibbonSpinBox](pictures/RibbonSpinBox.png) |
-| RibbonView | View container component for use with TabBar and BottomBar, from which the blurred backgrounds of both components are based. | ![RibbonView](pictures/RibbonView.png) |
-| RibbonPaperView | Components similar to paper in Word | ![RibbonPaperView](pictures/RibbonPaperView.png) |
+Use this in a QML scene:
 
-***The introduction of other components will be updated later.***
+```qml
+import QtQuick 2.15
+import RibbonUIQML 1.3
 
-## 3. Supported platforms
-The current design is based on Qt 6, and it support for Qt 5 as well(***ONLY support Qt 5.15.2***).
-+ Windows: Windows 7+.(X86/AMD64)
-+ macOS: MacOS X 10.13 - 10.15, macOS 11+.(AMD64, aarch64)
-+ Linux: Ubuntu 18.04+ (X86/AMD64)
+Item {
+    width: 320
+    height: 160
 
-## 4. How to use it?
-+ Before Install
-  
-  To install Qt 6, it is recommended to install the **Qt 6.12.1 LTS** version via the official online installer, **installing via brew, etc. may cause problems**. **Qt Quick related modules** and the **qt5compat qtshadertools qtimageformats** component are required
+    RibbonButton {
+        anchors.centerIn: parent
+        text: qsTr("Save")
+        iconSource: RibbonIcons.Save
+    }
+}
+```
 
-+ Compile the example and library
-  - Clone and enter the library folder
-    ```shell
-    git clone https://github.com/mentalfl0w/RibbonUI.git --recursive
-    cd RibbonUI
-    ```
-  - Create and enter the build folder
-    ```shell
-    mkdir build
-    cd build
-    ```
-  - Build
-    ```shell
-    # if you want to make a Debug build, just let -DCMAKE_BUILD_TYPE=Debug, --config Debug
-    # if you want a static build, add -DRIBBONUI_BUILD_STATIC_LIB=ON into command
-    cmake -DCMAKE_MESSAGE_LOG_LEVEL=STATUS -DCMAKE_PREFIX_PATH=/Users/runner/work/RibbonUI/Qt/6.12.1/macos -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -GNinja ..
-    # -DCMAKE_PREFIX_PATH={YOUR QT INSTALL FOLDER}
-    cmake --build . --target all --config Release --parallel
-    ```
-  - Run or Deploy
+To add the library to an existing CMake project:
 
-    ***On the other system, you could directly start the app after the build process, while you have to use `windeployqt.exe` in Qt's `bin` directory to deploy the required libs first on Windows if you want to click to run rather than through `Qt Creator`.***
+```cmake
+set(RIBBONUI_BUILD_EXAMPLES OFF)
+add_subdirectory(path/to/RibbonUI)
+target_link_libraries(myapp PRIVATE RibbonUI::QML)
+```
 
-    ```powershell
-    #in the build folder
-    cd app\release
-    C:\Qt\6.12.1\mingw_64\bin\windeployqt.exe --qmldir C:\Qt\6.12.1\mingw_64\qml .\RibbonUI-APP.exe
-    #"--qmldir" is essential.
-    ```
+For a dynamic module, the import path must contain the `RibbonUIQML` directory. The default is `<build>/qml`. For `RibbonWindow` startup and QWindowKit registration, see the [application entry point](apps/RibbonUIAPP/qml/source/example.cpp).
 
-+ Use library with other project
-  - Follow the same steps like clone and enter build folder as ***Compile the example and library***
-  - Add the following code to your CMakeLists.txt
-    ```camke
-    add_subdirectory(RibbonUI) # RibbonUI's path in your project file system
-    ```
-  - Build
-    ```shell
-    # if you want to make a Debug build, just let -DCMAKE_BUILD_TYPE=Debug, --config Debug
-    # if you want a static build, add -DRIBBONUI_BUILD_STATIC_LIB=ON into command
-    cmake -DCMAKE_MESSAGE_LOG_LEVEL=STATUS -DCMAKE_PREFIX_PATH=/Users/runner/work/RibbonUI/Qt/6.12.1/macos -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release -DRIBBONUI_BUILD_EXAMPLES=OFF -GNinja ..
-    # -DCMAKE_PREFIX_PATH={YOUR QT INSTALL FOLDER}
-    cmake --build . --target all --config Release --parallel
-    ```
+### Native Qt Widgets
 
-## 5. Acknowledgement
-+ [@wangwenx190](https://github.com/wangwenx190)'s [framelesshelper](https://github.com/wangwenx190/framelesshelper) for frameless window (aka RibbonWindow's base).
-+ [@Microsoft](https://github.com/microsoft)'s [fluentui-system-icons](https://github.com/microsoft/fluentui-system-icons) for beautifully designed icons.
-+ [@zhuzichu520](https://github.com/zhuzichu520)'s [FluentUI](https://github.com/zhuzichu520/FluentUI) for inspiration and reference.
+```sh
+cmake -S . -B build/widgets -DCMAKE_PREFIX_PATH="$QT_ROOT" -DCMAKE_BUILD_TYPE=Release \
+  -DRIBBONUI_BUILD_QUICK=OFF -DRIBBONUI_BUILD_WIDGET_APP=ON
+cmake --build build/widgets --config Release --target RibbonUIAPPWidgets
+```
 
-## 6. Get in touch with me
-+ Email: mentalflow@ourdocs.cn
-+ Blog: [The Tossed History of a Rookie Technician.](https://blog.ourdocs.cn)
-+ ***And PRs and Issues are welcome, I'll try to improve features or fix bugs as soon as I can in my spare time, let's make RibbonUI better together, enjoy!***
+Run `RibbonUI-APP-Widgets` from `build/widgets/app/release`. In an existing CMake project:
+
+```cmake
+set(RIBBONUI_BUILD_QUICK OFF)
+set(RIBBONUI_BUILD_WIDGETS ON)
+add_subdirectory(path/to/RibbonUI)
+target_link_libraries(myapp PRIVATE RibbonUI::Widget)
+```
+
+Include `<RibbonUIWidget/ribbonwidgets.h>` and use the `RibbonUIWidget` namespace. The [native integration guide](docs/NativeWidgets.md) shows a complete ribbon window and component mapping. The [NativeWidgets example](examples/NativeWidgets) is a standalone CMake consumer.
+
+## Components
+
+| Area | Examples |
+| --- | --- |
+| Window and ribbon | `RibbonWindow`, `RibbonTabBar`, `RibbonTabPage`, `RibbonTabGroup`, `RibbonBottomBar` |
+| Controls and input | `RibbonButton`, `RibbonPushButton`, `RibbonSlider`, `RibbonLineEdit`, `RibbonComboBox`, `RibbonSpinBox` and color/date pickers |
+| Progress and data | `RibbonProgressBar`, `RibbonProgressRing`, `RibbonPageIndicator`, `RibbonTableView` |
+| Feedback and overlays | `RibbonMenu`, `RibbonPopupDialog`, `RibbonMessageBar`, `RibbonMessageListView` |
+| Styling | [Theme, accent color, and window border](docs/Theme-center.md) |
+
+## Documentation and design tools
+
+- For the **1.3.0 development tree**, start with the [Qt compatibility and migration guide](docs/Qt-compatibility.md) and [native Widgets guide](docs/NativeWidgets.md).
+- [RibbonDocs](https://github.com/mentalfl0w/RibbonDocs) is the source for the [online documentation](https://doc.ourdocs.cn/docs/). The 1.3 documentation covers integration, component mapping, design previews, themes and migration in English and Simplified Chinese.
+- Both interactive previews cover Basic, Input, Progress, Indicator, Views, and Others. Run the Qt Quick preview project from Qt Creator, or open the Widgets form through Qt Designer’s **Form → Preview**. [Build and open the previews](docs/Designer.md)
+
+## Project template
+
+[RibbonTemplate](https://github.com/mentalfl0w/RibbonTemplate) provides Qt Quick and native Qt Widgets application starters for 1.3. Use `RIBBON_TEMPLATE_BACKEND=QML` or `Widgets` when configuring the updated template. During development, `RIBBONUI_CHECKOUT` selects a local RibbonUI 1.3 checkout. [Template migration checklist](docs/Qt-compatibility.md#ribbontemplate-迁移)
+
+## License and credits
+
+RibbonUI is distributed under the [GNU GPL v3](LICENSE). It uses [QWindowKit](https://github.com/stdware/qwindowkit) and [Fluent System Icons](https://github.com/microsoft/fluentui-system-icons). Thanks to [FramelessHelper](https://github.com/wangwenx190/framelesshelper) for earlier window integration and [FluentUI](https://github.com/zhuzichu520/FluentUI) for inspiration.
+
+[Demo video](https://www.bilibili.com/video/BV1ES411P78Q/) · [Issues](https://github.com/mentalfl0w/RibbonUI/issues) · [Author’s blog](https://blog.ourdocs.cn) · [Email](mailto:mentalflow@ourdocs.cn)

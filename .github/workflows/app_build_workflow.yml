@@ -3,26 +3,26 @@ on:
   push:
     paths:
       - '*.txt'
-      - 'lib_source/**'
-      - 'RibbonUIAPP/**'
+      - 'src/**'
+      - 'apps/RibbonUIAPP/**'
       - 'examples/**'
       - 'tests/**'
       - '.gitmodules'
       - 'core/**'
-      - '.cmake/**'
+      - 'cmake/**'
       - 'scripts/**'
       - '3rdparty/**'
       - '.github/workflows/app_build_workflow.yml'
   pull_request:
     paths:
       - '*.txt'
-      - 'RibbonUIAPP/**'
+      - 'apps/RibbonUIAPP/**'
       - 'examples/**'
       - 'tests/**'
       - '.gitmodules'
       - 'core/**'
-      - '.cmake/**'
-      - 'lib_source/**'
+      - 'cmake/**'
+      - 'src/**'
       - 'scripts/**'
       - '3rdparty/**'
       - '.github/workflows/app_build_workflow.yml'
@@ -83,7 +83,7 @@ jobs:
           # Avoid bundling unused database drivers that require external client libraries.
           find "$QT_ROOT_DIR/plugins/sqldrivers" -type f -name '*.dylib' ! -name 'libqsqlite.dylib' \
             -exec mv {} "$RUNNER_TEMP/" \;
-          macdeployqt "build/app/release/${APP_NAME}.app" -qmldir=. -verbose=1 -dmg
+          macdeployqt "build/app/release/${APP_NAME}.app" -qmldir=apps/RibbonUIAPP/qml/qml/Qt6 -qmlimport=build/qml -verbose=1 -dmg
           
       - uses: actions/upload-artifact@v4
         with:
@@ -137,7 +137,7 @@ jobs:
           # Avoid bundling unused database drivers that require external client libraries.
           find "$QT_ROOT_DIR/plugins/sqldrivers" -type f -name '*.dylib' ! -name 'libqsqlite.dylib' \
             -exec mv {} "$RUNNER_TEMP/" \;
-          macdeployqt "build/app/release/${APP_NAME}.app" -qmldir=. -verbose=1 -dmg
+          macdeployqt "build/app/release/${APP_NAME}.app" -qmldir=apps/RibbonUIAPP/qml/qml/Qt6 -qmlimport=build/qml -verbose=1 -dmg
           
       - uses: actions/upload-artifact@v4
         with:
@@ -198,9 +198,10 @@ jobs:
           
       - name: package
         run: |
-          convert 'RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
+          convert 'apps/RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
           # The static plugin embeds its QML. Scan the library's imports as well as the demo.
-          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml/Qt6:$GITHUB_WORKSPACE/lib_source/qml/Qt6"
+          export QML_MODULES_PATHS="$GITHUB_WORKSPACE/build/qml"
+          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/apps/RibbonUIAPP/qml/qml/Qt6:$GITHUB_WORKSPACE/src/RibbonUIQML/qml/Qt6"
           export QMAKE="$QT_ROOT_DIR/bin/qmake"
           linuxdeploy-x86_64.AppImage --plugin=qt --output=appimage --create-desktop-file \
             --icon-file="$APP_NAME.png" --executable="build/app/release/$APP_NAME" \
@@ -267,9 +268,10 @@ jobs:
           
       - name: package
         run: |
-          convert 'RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
+          convert 'apps/RibbonUIAPP/resources/imgs/icon.ico[0]' "$APP_NAME.png"
           # The static plugin embeds its QML. Scan the library's imports as well as the demo.
-          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/RibbonUIAPP/qml/Qt6:$GITHUB_WORKSPACE/lib_source/qml/Qt6"
+          export QML_MODULES_PATHS="$GITHUB_WORKSPACE/build/qml"
+          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/apps/RibbonUIAPP/qml/qml/Qt6:$GITHUB_WORKSPACE/src/RibbonUIQML/qml/Qt6"
           export QMAKE="$QT_ROOT_DIR/bin/qmake"
           linuxdeploy-x86_64.AppImage --plugin=qt --output=appimage --create-desktop-file \
             --icon-file="$APP_NAME.png" --executable="build/app/release/$APP_NAME" \

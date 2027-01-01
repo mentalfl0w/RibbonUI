@@ -1,9 +1,9 @@
-#include <ribbonwidgets.h>
+#include <RibbonUIWidget/ribbonwidgets.h>
 #include <QApplication>
 #include <QTimer>
 #include <QTextCursor>
 
-using namespace Ribbon;
+using namespace RibbonUIWidget;
 
 int main(int argc, char **argv)
 {
@@ -44,9 +44,9 @@ int main(int argc, char **argv)
     paper->setPageHeight(612);
     paper->pageLayout()->setContentsMargins(48, 40, 48, 32);
     paper->pageLayout()->addWidget(editor);
-    auto addButton = [](RibbonTabGroup *group, Icon icon, const QString &label) {
+    auto addButton = [](RibbonTabGroup *group, RibbonUICore::Icon icon, const QString &label) {
         auto *button = new RibbonButton;
-        button->setIconSource(codepoint(icon));
+        button->setIconSource(RibbonUICore::codepoint(icon));
         button->setShowBg(false);
         button->setToolTip(label);
         button->setAccessibleName(label);
@@ -54,9 +54,9 @@ int main(int argc, char **argv)
         group->contentLayout()->addWidget(button);
         return button;
     };
-    QObject::connect(addButton(clipboard, Icon::ClipboardPaste, QObject::tr("Paste")), &RibbonButton::clicked, editor, &QTextEdit::paste);
-    QObject::connect(addButton(clipboard, Icon::Copy, QObject::tr("Copy")), &RibbonButton::clicked, editor, &QTextEdit::copy);
-    QObject::connect(addButton(clipboard, Icon::Cut, QObject::tr("Cut")), &RibbonButton::clicked, editor, &QTextEdit::cut);
+    QObject::connect(addButton(clipboard, RibbonUICore::Icon::ClipboardPaste, QObject::tr("Paste")), &RibbonButton::clicked, editor, &QTextEdit::paste);
+    QObject::connect(addButton(clipboard, RibbonUICore::Icon::Copy, QObject::tr("Copy")), &RibbonButton::clicked, editor, &QTextEdit::copy);
+    QObject::connect(addButton(clipboard, RibbonUICore::Icon::Cut, QObject::tr("Cut")), &RibbonButton::clicked, editor, &QTextEdit::cut);
     auto *family = new RibbonComboBox;
     family->addItems({"Arial", "Georgia", "Verdana", "Times New Roman", "Courier New"});
     format->contentLayout()->addWidget(family);
@@ -69,9 +69,9 @@ int main(int argc, char **argv)
     format->contentLayout()->addWidget(size);
     QObject::connect(size, qOverload<int>(&QSpinBox::valueChanged), editor,
                      [=](int value) { formatWord([&] { editor->setFontPointSize(value); }); });
-    auto *bold = addButton(format, Icon::TextBold, QObject::tr("Bold"));
-    auto *italic = addButton(format, Icon::TextItalic, QObject::tr("Italic"));
-    auto *underline = addButton(format, Icon::TextUnderline, QObject::tr("Underline"));
+    auto *bold = addButton(format, RibbonUICore::Icon::TextBold, QObject::tr("Bold"));
+    auto *italic = addButton(format, RibbonUICore::Icon::TextItalic, QObject::tr("Italic"));
+    auto *underline = addButton(format, RibbonUICore::Icon::TextUnderline, QObject::tr("Underline"));
     for (auto *button : {bold, italic, underline})
         button->setCheckable(true);
     QObject::connect(bold, &RibbonButton::clicked, editor, [=](bool on) {
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
     auto *date = new RibbonDatePicker;
     date->setCurrentDate(QDate(2024, 2, 29));
     insertGroup->contentLayout()->addWidget(date, 0, Qt::AlignVCenter);
-    auto *addDate = addButton(insertGroup, Icon::Calendar, QObject::tr("Insert date"));
+    auto *addDate = addButton(insertGroup, RibbonUICore::Icon::Calendar, QObject::tr("Insert date"));
     QObject::connect(addDate, &RibbonButton::clicked, editor, [date, editor] {
         editor->insertPlainText(date->currentDate().toString(Qt::ISODate));
     });

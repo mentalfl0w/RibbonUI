@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.21)
+project(RibbonWidgetChecks LANGUAGES CXX)
+
+if(PROJECT_IS_TOP_LEVEL)
+    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
+    set(RIBBONUI_SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." CACHE PATH "RibbonUI source tree")
+    set(RIBBONUI_IMPORT_ROOT "" CACHE PATH "Directory containing the built RibbonUIQML/qmldir")
+    add_subdirectory("${RIBBONUI_SOURCE_ROOT}/src/RibbonUICore" core)
+    enable_testing()
+else()
+    get_filename_component(RIBBONUI_IMPORT_ROOT "${RIBBONUI_QML_PLUGIN_DIRECTORY}" DIRECTORY)
+endif()
+
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS QuickWidgets Widgets)
+add_executable(ribbon_widgetchecks main.cpp)
+target_link_libraries(ribbon_widgetchecks PRIVATE
+    RibbonUI::Core Qt${QT_VERSION_MAJOR}::QuickWidgets Qt${QT_VERSION_MAJOR}::Widgets)
+if(TARGET RibbonUIQML)
+    target_link_libraries(ribbon_widgetchecks PRIVATE RibbonUI::QML)
+    target_compile_definitions(ribbon_widgetchecks PRIVATE CHECK_LINKED_RIBBONUI)
+    if(RIBBONUI_BUILD_STATIC_LIB)
+        target_compile_definitions(ribbon_widgetchecks PRIVATE RIBBONUI_BUILD_STATIC_LIB)
+        if(TARGET RibbonUIQMLplugin)
+            target_link_libraries(ribbon_widgetchecks PRIVATE RibbonUIQMLplugin)
+        endif()
+    elseif(WIN32)
+        add_custom_command(TARGET ribbon_widgetchecks POST_BUILD COMMAND ${CMAKE_COMMAND} -E
+            copy_if_different "$<TARGET_FILE:RibbonUIQML>" "$<TARGET_FILE_DIR:ribbon_widgetchecks>")
+    endif()
+endif()
+
+if(RIBBONUI_IMPORT_ROOT OR TARGET RibbonUIQML)
+    add_test(NAME ribbon_widgetchecks COMMAND ribbon_widgetchecks "${RIBBONUI_IMPORT_ROOT}")
+    set_tests_properties(ribbon_widgetchecks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+endif()
