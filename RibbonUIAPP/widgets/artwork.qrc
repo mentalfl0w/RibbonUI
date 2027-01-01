@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/RibbonUIAPP/widgets">
+        <file alias="heart.png">../resources/imgs/heart.png</file>
+    </qresource>
+</RCC>

@@ -34,7 +34,7 @@ Window {
     color: {
         if (Qt.platform.os === "windows" || Qt.platform.os === "osx")
             return blurBehindWindow ? "transparent" : windowTint
-        return RibbonTheme.palette.canvas
+        return border_rect.radius > 0 ? "transparent" : RibbonTheme.palette.canvas
     }
 
     function _presentWindow() {
@@ -116,7 +116,10 @@ Window {
     }
     Rectangle{
         z:99
-        anchors.fill: parent
+        anchors.fill: border_rect
+        anchors.margins: border_rect.border.width
+        radius: Math.max(0, border_rect.radius - border_rect.border.width)
+        antialiasing: radius > 0
         color: !RibbonTheme.isDarkMode ? Qt.rgba(255,255,255,0.3) : Qt.rgba(0,0,0,0.3)
         visible: !Window.active
     }
@@ -125,10 +128,13 @@ Window {
         z: -1
         anchors.fill: parent
         anchors.topMargin: windowsTopFix
-        color: Qt.platform.os === "windows" ? Qt.alpha(window.windowTint, 0.8) : "transparent"
+        color: Qt.platform.os === "windows"
+               ? Qt.alpha(window.windowTint, 0.8)
+               : Qt.platform.os === "osx" ? "transparent" : RibbonTheme.palette.canvas
+        antialiasing: radius > 0
         border.color: RibbonTheme.palette.windowBorder
         border.width: RibbonTheme.modernStyle && window.visibility === Window.Windowed ?  1 : 0
-        radius: window.visibility !== Window.Windowed ? 0
+        radius: !RibbonTheme.modernStyle || window.visibility !== Window.Windowed ? 0
                 : Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10
         visible: RibbonTheme.modernStyle || blurBehindWindow
     }

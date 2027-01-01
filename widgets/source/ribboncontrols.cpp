@@ -23,7 +23,7 @@ QSize measure(const QAbstractButton *button, int width, int height)
             qMax(height, fm.height() + 8)};
 }
 
-QRect indicator(QPainter &p, const QAbstractButton *button, QSize size, int radius)
+QRect indicator(QPainter &p, const QAbstractButton *button, QSize size, int radius, bool textOnLeft = false)
 {
     const auto c = widgetPalette(button);
     p.setRenderHint(QPainter::Antialiasing);
@@ -31,7 +31,9 @@ QRect indicator(QPainter &p, const QAbstractButton *button, QSize size, int radi
         p.setOpacity(0.55);
     QRect box(QPoint(4, (button->height() - size.height()) / 2), size);
     const QRect label = button->rect().adjusted(size.width() + 9, 0, -4, 0);
-    const auto direction = button->layoutDirection();
+    const auto direction = textOnLeft
+            ? (button->layoutDirection() == Qt::LeftToRight ? Qt::RightToLeft : Qt::LeftToRight)
+            : button->layoutDirection();
     box = QStyle::visualRect(direction, button->rect(), box);
     p.setPen(c.ink);
     p.drawText(QStyle::visualRect(direction, button->rect(), label),
@@ -51,18 +53,19 @@ void RibbonCheckBox::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     const auto c = widgetPalette(this);
-    const auto box = indicator(p, this, {16, 16}, 4);
+    const auto box = indicator(p, this, {16, 16}, 4, textOnLeft);
+    const QColor fill = checkedFill.isValid() ? checkedFill : c.checkFill;
     p.setPen(c.ink);
     p.drawRoundedRect(box, 4, 4);
     if (isChecked() || underMouse() || isDown()) {
         const int d = underMouse() || isDown() ? 3 : 0;
         p.setPen(Qt::NoPen);
-        p.setBrush(isDown() ? c.checkFill.darker() : c.checkFill);
+        p.setBrush(isDown() ? fill.darker() : fill);
         p.drawRoundedRect(box.adjusted(d, d, -d, -d), 3, 3);
     }
     if (isChecked() || isDown()) {
         p.translate(box.topLeft());
-        p.setPen(QPen(c.onCheckFill, 1.3));
+        p.setPen(QPen(checkInk.isValid() ? checkInk : c.onCheckFill, 1.3));
         if (checkState() == Qt::PartiallyChecked)
             p.drawLine(4, 8, 12, 8);
         else {
@@ -139,8 +142,9 @@ void RibbonSwitchButton::paintEvent(QPaintEvent *)
     QPainter p(this);
     const bool dark = widgetDark(this);
     const auto c = widgetPalette(this);
-    const auto box = indicator(p, this, {trackWidth(), 20}, 10);
-    const QColor fill = isChecked() ? c.switchFill : dark ? QColor(41, 41, 41) : QColor(Qt::white);
+    const auto box = indicator(p, this, {trackWidth(), 20}, 10, textOnLeft);
+    const QColor on = checkedFill.isValid() ? checkedFill : c.switchFill;
+    const QColor fill = isChecked() ? on : dark ? QColor(41, 41, 41) : QColor(Qt::white);
     const QColor thumb = dark ? QColor(Qt::white) : QColor(97, 97, 97);
     p.setBrush(fill);
     p.setPen(thumb);

@@ -101,6 +101,13 @@ RibbonSpinBox::RibbonSpinBox(QWidget *parent) : QSpinBox(parent)
     lineEdit()->setTextMargins(6, 0, 0, 0);
 }
 
+void RibbonSpinBox::setIconSource(int value)
+{
+    glyph = value;
+    lineEdit()->setTextMargins(glyph ? 22 : 6, 0, 0, 0);
+    update();
+}
+
 void RibbonSpinBox::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
@@ -112,6 +119,8 @@ void RibbonSpinBox::paintEvent(QPaintEvent *)
     p.setBrush(c.field);
     const int r = Metrics{}.fieldRadius;
     p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), r, r);
+    if (glyph)
+        widgetIcon(glyph, 14, c.ink).paint(&p, 6, (height() - 14) / 2, 14, 14);
     for (auto part : {QStyle::SC_SpinBoxUp, QStyle::SC_SpinBoxDown}) {
         const QRect box = style()->subControlRect(QStyle::CC_SpinBox, &opt, part, this);
         if (opt.activeSubControls & part)

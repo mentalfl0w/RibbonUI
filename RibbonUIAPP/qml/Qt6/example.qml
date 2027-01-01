@@ -156,7 +156,7 @@ RibbonWindow {
     function openInitialTour() {
         if (root.visible) {
             root.visibleChanged.disconnect(openInitialTour)
-            tour.open()
+            if (!appSkipTour) tour.open()
         }
     }
     Component.onCompleted: {

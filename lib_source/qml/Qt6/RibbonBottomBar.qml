@@ -46,7 +46,9 @@ Item {
         target: root.blurEnabled ? root._viewItems : null
         targetRect: mappedTargetRect()
         bottomLeftRadius: root.modernStyle && root._hostWindow && root._hostWindow.visibility === Window.Windowed
-                          ? (Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10) : 0
+                          ? Math.max(0, ("borderRadius" in root._hostWindow
+                            ? root._hostWindow.borderRadius - root._hostWindow.borderWidth
+                            : Qt.platform.os === "windows" ? (RibbonUI.isWin11 ? 7 : 0) : 10)) : 0
         bottomRightRadius: bottomLeftRadius
         Behavior on maskColor {
             ColorAnimation {

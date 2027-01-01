@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QCheckBox>
+#include <QColor>
 #include <QLineEdit>
 #include <QRadioButton>
 #include <QVariantAnimation>
@@ -12,10 +13,15 @@ class RibbonCheckBox : public QCheckBox
     Q_OBJECT
 public:
     explicit RibbonCheckBox(QWidget *parent = nullptr);
+    void setTextOnLeft(bool enabled) { textOnLeft = enabled; update(); }
+    void setCheckedColors(QColor fill, QColor ink = {}) { checkedFill = fill; checkInk = ink; update(); }
     QSize sizeHint() const override;
 protected:
     void paintEvent(QPaintEvent *) override;
     bool hitButton(const QPoint &point) const override { return rect().contains(point); }
+private:
+    bool textOnLeft = false;
+    QColor checkedFill, checkInk;
 };
 
 class RibbonRadioButton : public QRadioButton
@@ -38,12 +44,16 @@ public:
     QSize sizeHint() const override;
     bool showGrabberText() const { return showState; }
     void setShowGrabberText(bool show);
+    void setTextOnLeft(bool enabled) { textOnLeft = enabled; update(); }
+    void setCheckedColor(QColor color) { checkedFill = color; update(); }
 protected:
     void paintEvent(QPaintEvent *) override;
     bool hitButton(const QPoint &point) const override { return rect().contains(point); }
 private:
     int trackWidth() const;
     bool showState = true;
+    bool textOnLeft = false;
+    QColor checkedFill;
     QVariantAnimation motion;
 };
 

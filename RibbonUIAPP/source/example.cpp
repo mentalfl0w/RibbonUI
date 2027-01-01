@@ -1,5 +1,6 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 #include <QtQml/qqmlextensionplugin.h>
 #include "ribbonui.h"
 
@@ -16,6 +17,9 @@ int main(int argc, char *argv[])
     RibbonUI::init(); // Must set before QGuiApplication
     QGuiApplication app(argc, argv);
     QQmlApplicationEngine engine;
+    const auto args = app.arguments();
+    engine.rootContext()->setContextProperty("appStartModern", args.contains("--modern"));
+    engine.rootContext()->setContextProperty("appSkipTour", args.contains("--no-tour"));
     RibbonUI::registerTypes(nullptr);
 #ifdef RIBBONUI_BUILD_STATIC_LIB
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))

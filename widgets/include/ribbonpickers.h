@@ -11,8 +11,13 @@ class RibbonSpinBox : public QSpinBox
     Q_OBJECT
 public:
     explicit RibbonSpinBox(QWidget *parent = nullptr);
+    Q_PROPERTY(int iconSource READ iconSource WRITE setIconSource)
+    int iconSource() const { return glyph; }
+    void setIconSource(int value);
 protected:
     void paintEvent(QPaintEvent *) override;
+private:
+    int glyph = 0;
 };
 
 class RibbonSwatchColorPicker : public QWidget

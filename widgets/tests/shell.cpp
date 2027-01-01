@@ -42,6 +42,13 @@ private slots:
         QCOMPARE(shot.pixelColor(0, shot.height()/2), shot.pixelColor(shot.width()-1, shot.height()/2));
         QCOMPARE(shot.pixelColor(0, shot.height()/2), shot.pixelColor(shot.width()/2, 0));
         QCOMPARE(shot.pixelColor(0, shot.height()/2), shot.pixelColor(shot.width()/2, shot.height()-1));
+        if (window.borderRadius() > 0) {
+            QVERIFY(shot.hasAlphaChannel());
+            for (int x : {0, shot.width() - 1}) {
+                for (int y : {0, shot.height() - 1})
+                    QCOMPARE(shot.pixelColor(x, y).alpha(), 0);
+            }
+        }
         window.showMaximized();
         QTRY_COMPARE(window.borderWidth(), 0);
         QCOMPARE(window.borderRadius(), 0);

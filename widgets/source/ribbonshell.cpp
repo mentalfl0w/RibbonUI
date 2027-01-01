@@ -873,7 +873,7 @@ void RibbonBottomBar::paintEvent(QPaintEvent *)
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         p.setBrush(dark ? QColor("#141414") : QColor("#F5F5F5"));
-        const int r = windowRadius(this);
+        const int r = qMax(0, windowRadius(this) - 1);
         p.drawRoundedRect(rect().adjusted(0, -r, 0, 0), r, r);
         p.fillRect(0, 0, width(), 1, dark ? QColor("#3B3A39") : QColor(Qt::white));
     } else {
@@ -943,9 +943,8 @@ RibbonWindow::RibbonWindow(QWidget *parent)
     content->setSpacing(0);
     frame->addLayout(content, 1);
     resizeFrame = new ResizeFrame(this);
-    shade = new QWidget(this);
+    shade = new RibbonSurface(this);
     shade->setAttribute(Qt::WA_TransparentForMouseEvents);
-    shade->setAutoFillBackground(true);
     connect(this, &QWidget::windowTitleChanged, title, [this] {
         title->updateGeometry();
         title->update();
@@ -1041,9 +1040,9 @@ void RibbonWindow::updateFrame()
     // border item. The Widgets frame paints the full outline once itself.
     const int w = borderWidth();
     frame->setContentsMargins(w, w, w, w);
-    auto pal = shade->palette();
-    pal.setColor(QPalette::Window, alpha(widgetDark(this) ? Qt::black : Qt::white, .3));
-    shade->setPalette(pal);
+    auto *veil = static_cast<RibbonSurface *>(shade);
+    veil->setColor(alpha(widgetDark(this) ? Qt::black : Qt::white, .3));
+    veil->setRadius(w ? qMax(0, borderRadius() - w) : 0);
     shade->setGeometry(rect().adjusted(w, w, -w, -w));
     shade->setVisible(!isActiveWindow());
     shade->raise();
@@ -1070,9 +1069,6 @@ void RibbonWindow::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const auto c = widgetPalette(this);
     const int w = borderWidth();
-#ifndef Q_OS_WIN
-    p.fillRect(rect(), c.canvas);
-#endif
     p.setPen(w ? QPen(c.windowBorder, w) : QPen(Qt::NoPen));
     p.setBrush(c.canvas);
     const int r = w ? borderRadius() : 0;

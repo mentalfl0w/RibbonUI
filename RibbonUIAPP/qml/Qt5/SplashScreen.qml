@@ -18,6 +18,7 @@ RibbonSplashScreen {
     onContentArgsChanged: loadItemArgs()
 
     Component.onCompleted: {
+        if (appStartModern) RibbonTheme.modernStyle = true
         const accent = RibbonConfig.get("Theme", "Accent")
         if (accent) RibbonTheme.applyAccent(String(accent))
         RibbonTheme.borderFollowsAccent = String(RibbonConfig.get("Theme", "MatchBorder")) !== "false"
