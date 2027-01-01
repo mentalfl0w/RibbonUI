@@ -1,0 +1,48 @@
+name: Upload verified RibbonUI 1.3.0 packages
+
+on:
+  push:
+    branches: [release/v1.3.0-assets]
+    paths: [.github/workflows/upload-1.3.0-assets.yml]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify the source run and draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: 9d76dddff1a7db8949778ce4042dd17e88436690
+        run: |
+          set -euo pipefail
+          test "$(gh run view 53110000409 --json headSha,conclusion --jq '.headSha + " " + .conclusion')" = "$RELEASE_SHA success"
+          test "$(gh release view v1.3.0 --json targetCommitish,isDraft --jq '.targetCommitish + " " + (.isDraft|tostring)')" = "$RELEASE_SHA true"
+
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '53110000409'
+          github-token: ${{ github.token }}
+          pattern: '*-Qt6.12.1'
+          path: packages
+          merge-multiple: true
+
+      - name: Upload the four verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          files=(
+            packages/RibbonUI-APP-Windows-Qt6.12.1.zip
+            packages/RibbonUI-APP-Widgets-Windows-Qt6.12.1.zip
+            packages/RibbonUI-APP-macOS-Qt6.12.1.dmg
+            packages/RibbonUI-APP-Widgets-macOS-Qt6.12.1.dmg
+          )
+          for file in "${files[@]}"; do test -s "$file"; done
+          gh release upload v1.3.0 "${files[@]}"
